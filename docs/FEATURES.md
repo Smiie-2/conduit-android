@@ -2228,6 +2228,30 @@ off-screen `LazyColumn` items and async-loaded profile settings), briefly
 highlights it with an accent border (honoring Reduce Motion), and moves
 accessibility focus to it.
 
+## Restart the gateway and update Hermes
+
+**Settings > Connection** can restart Hermes' gateway and update Hermes on the
+host, over the dashboard's own routes. Both ask first.
+
+- **Restart Gateway** (under Reconnect) shows each step with the newest line of
+  Hermes' restart log, then how it went. It says **Gateway restarted** only when
+  the gateway is serving again (never while it is still draining). After 600 s,
+  or 90 s after the restart command finished, it says the gateway isn't back
+  yet. Hermes interrupts running turns for a restart, although the confirmation
+  (iOS' words) says running sessions reconnect.
+- **Hermes** shows the host's version, whether an update is available with up to
+  six commit summaries, and **Check for Updates**. **Update Hermes** appears
+  when the dashboard can apply the update, and Conduit follows it through the
+  dashboard's restart. An install updated elsewhere (Docker, a managed runtime,
+  a build made from a commit) says how instead.
+- One runs at a time. Each belongs to the dashboard it started on: signing in to
+  another one, or signing out, stops following it.
+- A dashboard without these routes says it can't do this from Conduit. After an
+  update restarts the dashboard, a password or loopback sign-in carries on by
+  itself. A pasted session token that changed with the restart, or an expired
+  browser session, ends as **Hermes isn't back yet**: sign in again and check
+  for updates.
+
 ## In-App Updates
 
 **Settings > This app > Updates** checks [GitHub Releases](https://github.com/Hermes-Conduit-Android/conduit-android/releases)
