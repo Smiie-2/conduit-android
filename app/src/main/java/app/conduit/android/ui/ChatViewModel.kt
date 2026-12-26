@@ -265,6 +265,9 @@ class ChatViewModel(
         sendSlashPrompt(prompt, if (_source.value.busy) HeldSendMode.Queue else HeldSendMode.Send)
     }
 
+    /** The chat's delegate agents, for their sheet and the waiting line. */
+    val subagents = Subagents(connection, viewModelScope, ::currentSessionTarget)
+
     // Show reply speed (iOS `ReplySpeeds`): declared before `init`, which starts its reader.
     private val _replySpeeds = MutableStateFlow<ReplySpeeds?>(null)
 
@@ -2901,6 +2904,7 @@ class ChatViewModel(
     /** A resume or `session.info` snapshot seeds the ring, cache pill, and session model, and has the dock read again. */
     private fun seedContext(resumed: Resumed) {
         viewModelScope.launch { sessionControls.refresh() }
+        viewModelScope.launch { subagents.refresh() }
         val context = resumed.context
         _contextMeter.update {
             it.copy(
@@ -3445,6 +3449,7 @@ class ChatViewModel(
         if (event is StreamEvent.NoticeClear) return applyNoticeClear(event)
         if (!forThisChat) return
         if (event is StreamEvent.SessionControl) return sessionControls.apply(event.snapshot)
+        if (event is StreamEvent.SubagentUpdate) return subagents.apply(event.agent)
         if (event is StreamEvent.TitleChanged) {
             event.title.trim().takeIf { it.isNotEmpty() }?.let { _title.value = it }
         }

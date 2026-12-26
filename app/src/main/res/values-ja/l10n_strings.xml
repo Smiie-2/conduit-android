@@ -42,6 +42,7 @@
     <string name="l_030191a0c916" formatted="false">"既定のモデルが失敗すると、Hermes はこれらを順番に試します。"</string>
     <string name="l_03342dbb856b" formatted="false">"標準"</string>
     <string name="l_03539eab9c8c" formatted="false">"保存した場所"</string>
+    <string name="l_036aa2fa3757" formatted="false">"エージェントは次のステップでこれを読み取ります。"</string>
     <string name="l_03947fc11a96" formatted="false">"実行回数: %s"</string>
     <string name="l_039b9cf1cf85" formatted="false">"現在のダッシュボードアドレス（ポートとパスを含む）を確認または編集します。"</string>
     <string name="l_03b162c4a6c8" formatted="false">"まだフォルダがありません"</string>
@@ -119,6 +120,7 @@
     <string name="l_0a19cf658fc6" formatted="false">"MCPサンプリング"</string>
     <string name="l_0a3095066baa" formatted="false">"直近の返信"</string>
     <string name="l_0a710f8725aa" formatted="false">"選択肢を読み込めませんでした。"</string>
+    <string name="l_0a725b1604f9_other" formatted="false">"委任エージェント、%s件がアクティブ"</string>
     <string name="l_0a7888cfba31" formatted="false">"すべて却下"</string>
     <string name="l_0a826b588e54" formatted="false">"Hermesでは、%sをカンバンの手動移動先に指定できません。"</string>
     <string name="l_0a858c95bc97" formatted="false">"雨"</string>
@@ -137,11 +139,13 @@
     <string name="l_0bb5b961acbf" formatted="false">"睡眠時間とベッドにいた時間、睡眠ステージ"</string>
     <string name="l_0bcbc0b31fad" formatted="false">"証明書を確認しています…"</string>
     <string name="l_0bde084fc96f" formatted="false">"ダッシュボードのHTTPSアドレスを完全な形で入力してください。"</string>
+    <string name="l_0be183eaa1a6" formatted="false">"このエージェントを軌道修正"</string>
     <string name="l_0bfa0c022d11" formatted="false">"%sで実行"</string>
     <string name="l_0c14b1dc90c8" formatted="false">"Hermes が MCP コネクタを再読み込みする前に確認します。"</string>
     <string name="l_0c22eab2908b" formatted="false">"%s分"</string>
     <string name="l_0c2a93009914" formatted="false">"プロファイル"</string>
     <string name="l_0c2b8a08d205" formatted="false">"HermesサーバにGemini APIキーを追加してください。"</string>
+    <string name="l_0c43cf60e651" formatted="false">"その作業が終わると再開します"</string>
     <string name="l_0c474fd24fbf" formatted="false">"ボットの画面であなたの操作が必要"</string>
     <string name="l_0c6b2dc04008" formatted="false">"ブラウザでのサインインが必要です"</string>
     <string name="l_0cb9572fce90" formatted="false">"代わりに返す"</string>
@@ -365,6 +369,7 @@
     <string name="l_1f880bb1d3af" formatted="false">"移動"</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"ハイライト"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermesは今、別のコマンドを待っています。タップして確認します。"</string>
+    <string name="l_1fd1c7ef43f0" formatted="false">"このエージェントを停止しますか？"</string>
     <string name="l_1fd266c217d7" formatted="false">"すべてのカテゴリ"</string>
     <string name="l_1fdd30c672f3" formatted="false">"ブループリントから"</string>
     <string name="l_1fdd452ac5d9" formatted="false">"明日まで先送りしました。その時に新着として戻ります。"</string>
@@ -467,6 +472,7 @@
     <string name="l_29c5ff60169d" formatted="false">"場所を追加"</string>
     <string name="l_29cd078c8acb" formatted="false">"Hermesはこのチャットで以前のリクエストをまだ処理しています。完了してからもう一度質問してください。"</string>
     <string name="l_29fbf39c8c62" formatted="false">"Hermes Conduitは、ご自身（またはアシスタント）が運用するHermesダッシュボードに接続します。Conduitから接続するには、ダッシュボードが起動している必要があります。"</string>
+    <string name="l_2a144e72b6e7" formatted="false">"Hermes からこのエージェントの完全な出力が届かなかったため、最近のアクティビティを表示しています。"</string>
     <string name="l_2a20c7503389" formatted="false">"会話"</string>
     <string name="l_2a343badeac3" formatted="false">"連続会話"</string>
     <string name="l_2a37335eebda" formatted="false">"心臓"</string>
@@ -613,6 +619,7 @@
     <string name="l_35f49dcfbfb2" formatted="false">"送信済み"</string>
     <string name="l_35fbb7ab67f7" formatted="false">"サインインが必要です"</string>
     <string name="l_3606d0275a9e" formatted="false">"Hermesがリマインダーの追加を求めています"</string>
+    <string name="l_362cfe92b562" formatted="false">"委任エージェント"</string>
     <string name="l_364519ea990b" formatted="false">"保存した場所"</string>
     <string name="l_364e701f18f5" formatted="false">"新規チャット"</string>
     <string name="l_3653a4fc5c9a" formatted="false">"アップデートあり: %s"</string>
@@ -1114,6 +1121,7 @@
     <string name="l_6403f2b7eb2a" formatted="false">"新着"</string>
     <string name="l_644d0b87f93c" formatted="false">"プロジェクトなし"</string>
     <string name="l_645ba85d507c" formatted="false">"スマート承認がオンのとき、確認なしで実行してよいコマンドを判断します。"</string>
+    <string name="l_64732769ff3b" formatted="false">"Hermes はこのエージェントの出力を送信しませんでした。"</string>
     <string name="l_649133d4e46a" formatted="false">"このチャットのことは関係ないと指定されています"</string>
     <string name="l_64ae43e8fe76" formatted="false">"費用"</string>
     <string name="l_64dd60fe1a04" formatted="false">"バックグラウンド"</string>
@@ -1128,6 +1136,7 @@
     <string name="l_65f87e4c3d33" formatted="false">"GPT-Liveの通話を準備できませんでした。"</string>
     <string name="l_660cb8155d48" formatted="false">"サインインが必要"</string>
     <string name="l_6615fcd94df4" formatted="false">"終了条件: %s"</string>
+    <string name="l_665342ad0eb2" formatted="false">"最新の出力のみを表示しています。"</string>
     <string name="l_6662c40bac78" formatted="false">"キーボード"</string>
     <string name="l_66639f7d455d" formatted="false">"バイナリ"</string>
     <string name="l_66744fd77768" formatted="false">"1つ上のフォルダ"</string>
@@ -1168,6 +1177,7 @@
     <string name="l_69bbb6aa2742" formatted="false">"Conduitはショートカットで指定されたプロファイルを開けなかったため、スクリーンショットはこのプロファイルに追加されました。"</string>
     <string name="l_6a1cb9bc67a5" formatted="false">"ショートカットがエラーで停止しました: %s"</string>
     <string name="l_6a598ceaaabf" formatted="false">"上限 %s"</string>
+    <string name="l_6a599877d753" formatted="false">"待機中"</string>
     <string name="l_6a6fee240369" formatted="false">"ホストの応答を読み取れませんでした。Conduit プラグインを更新してもう一度お試しください。"</string>
     <string name="l_6a72085653e4" formatted="false">"すべて"</string>
     <string name="l_6a76cd5e945e" formatted="false">"毎時"</string>
@@ -1236,9 +1246,11 @@
     <string name="l_6fad7f3181b9" formatted="false">"一致するプロジェクトがありません"</string>
     <string name="l_6fb8fd7d3003" formatted="false">"Conduitのロックを解除"</string>
     <string name="l_6fcad72ef0e2" formatted="false">"通話設定を読み込み中…"</string>
+    <string name="l_6fd38e09704e" formatted="false">"委任エージェント"</string>
     <string name="l_6fe05e838ea9" formatted="false">"続けるには、チャットで Hermes に回答してください。"</string>
     <string name="l_700600f73710" formatted="false">"Hermesがアラームを取り消そうとしています"</string>
     <string name="l_701c483f813c" formatted="false">"グリッド"</string>
+    <string name="l_70242153abed" formatted="false">"エージェントを停止"</string>
     <string name="l_7044c3104095" formatted="false">"消音解除"</string>
     <string name="l_7046ff705b7b" formatted="false">"登録したボットとあなただけ。"</string>
     <string name="l_707268248b24" formatted="false">"このヘッダはConduitが管理しているため、ここでは設定できません。"</string>
@@ -1389,6 +1401,7 @@
     <string name="l_7fafe94e3d4c" formatted="false">"応答中"</string>
     <string name="l_7fcd8d44c6f2" formatted="false">"おすすめ"</string>
     <string name="l_7fde0ea01f3c" formatted="false">"認証情報が必要"</string>
+    <string name="l_8006dd3b25c6" formatted="false">"出力を読み込めませんでした"</string>
     <string name="l_80071cd75107" formatted="false">"マップ"</string>
     <string name="l_8012aa6e02af" formatted="false">"ハートビート · %s"</string>
     <string name="l_8012dd3c75b9" formatted="false">"ログイン、カード、住所を追加"</string>
@@ -1396,6 +1409,7 @@
     <string name="l_8031a0d2159c" formatted="false">"%sと同じ"</string>
     <string name="l_80349ffc2382" formatted="false">"⚠️ 圧縮に失敗しました：%s"</string>
     <string name="l_80761b5c800c" formatted="false">"App情報とデータの取り扱い"</string>
+    <string name="l_8076a662ab12" formatted="false">"エージェントの操作"</string>
     <string name="l_807baa9fd814" formatted="false">"このフィンガープリントが、サーバがこの証明書について示すものと一致する場合にのみインストールしてください。あなたとサーバの間にいる第三者が別の証明書を提示する可能性があります。"</string>
     <string name="l_807d46226067" formatted="false">"Hermes のために接続"</string>
     <string name="l_8088b06464a8" formatted="false">"あなたの朝のブリーフ"</string>
@@ -1458,6 +1472,7 @@
     <string name="l_85175023a32a" formatted="false">"ツールの自動承認を切り替え"</string>
     <string name="l_852055f6f3d8" formatted="false">"「%s」が失敗しました。"</string>
     <string name="l_8521b42c96ec" formatted="false">"ログインのメールアドレスまたはユーザ名とパスワードを入力してください。"</string>
+    <string name="l_85264c2b43d8" formatted="false">"エージェントが何か書き込むと、ここに出力が表示されます。"</string>
     <string name="l_852b438f91ad" formatted="false">"既読"</string>
     <string name="l_8540d6ef5bc2" formatted="false">"2 段階認証をオンにするときにサイトが表示するセットアップキー、または otpauth:// リンク。保存しておくと、Hermes がコードを自分で生成します。"</string>
     <string name="l_854556fd305a_other" formatted="false">"%s件 対応が必要"</string>
@@ -1520,6 +1535,7 @@
     <string name="l_8b748ee8da3a" formatted="false">"Hermesホストの1つの受信口がすべてのフィードのレポートを受け取ります。変更できるのはホストの所有者だけです。"</string>
     <string name="l_8b7bff3cc959" formatted="false">"カレンダー、リマインダー、またはスケジュール済みジョブで対応済みです"</string>
     <string name="l_8b9ac89dc0a1" formatted="false">"値を表示"</string>
+    <string name="l_8ba349780943" formatted="false">"このエージェントはすでに終了しています。"</string>
     <string name="l_8bac9125019b" formatted="false">"ネットワーク"</string>
     <string name="l_8be16584ee76" formatted="false">"Conduitの作業見守り"</string>
     <string name="l_8be3c943b160" formatted="false">"パスワード"</string>
@@ -1540,6 +1556,7 @@
     <string name="l_8d2da66ae75b" formatted="false">"音声サーバーが通話中に自分で応答したため、Hermesの番が来ませんでした。「あなたの音声サーバー」で「Hermesが応答」をオンにしてください。"</string>
     <string name="l_8d3bc8ba49fd" formatted="false">"プロンプトキャッシュ有効 · 残り %s（%s まで）"</string>
     <string name="l_8d45dfa82d70" formatted="false">"呼び出しのために Hermes に接続できませんでした。接続を確認してもう一度お試しください。"</string>
+    <string name="l_8d659f4bc116" formatted="false">"最新のアクティビティへ移動"</string>
     <string name="l_8d65c4e273cb_other" formatted="false">"%s時間ごと"</string>
     <string name="l_8d6b34815ba4" formatted="false">"表示名"</string>
     <string name="l_8d870702012a" formatted="false">"明るい"</string>
@@ -1763,6 +1780,7 @@
     <string name="l_9f95be10e354" formatted="false">"音声モード"</string>
     <string name="l_9fbffbe87246" formatted="false">"%1$sから「%2$s」に招待されました"</string>
     <string name="l_9fd4c6e4bc77" formatted="false">"送信できませんでした：%s"</string>
+    <string name="l_9fdea4b861eb_other" formatted="false">"%s件が作業中"</string>
     <string name="l_9fe00acebc10" formatted="false">"目標"</string>
     <string name="l_a05f5364e1a7" formatted="false">"音声ストリームを開けませんでした。"</string>
     <string name="l_a08c4b7e7f9b" formatted="false">"フィードを読み込めませんでした"</string>
@@ -1777,6 +1795,7 @@
     <string name="l_a126722ec044" formatted="false">"要確認"</string>
     <string name="l_a14ef88302f2" formatted="false">"「実行中」はHermesが管理します。手動で設定せず、ディスパッチャ／引き受けの経路を使用してください。"</string>
     <string name="l_a17772fdd40b" formatted="false">"電話番号なし"</string>
+    <string name="l_a1787d620d9b" formatted="false">"何を変えてほしいですか？"</string>
     <string name="l_a1abda4c303b" formatted="false">"なし / 一時ワークスペース"</string>
     <string name="l_a1b5439c6792" formatted="false">"最初のHermesダッシュボードを追加"</string>
     <string name="l_a1b8e64e151b" formatted="false">"既存のHTTPS HermesダッシュボードのURL（例：https://hermes.example.com、https://hermes.example.com:9443、https://example.com/hermes）。"</string>
@@ -1817,6 +1836,7 @@
     <string name="l_a56516589a39" formatted="false">"追加されていません"</string>
     <string name="l_a56961d6ca74" formatted="false">"· 停止"</string>
     <string name="l_a56ac0171b8c" formatted="false">"ホストの既定の Chromium ブラウザプロファイルのコピー（ログイン情報を含む）で閲覧します。"</string>
+    <string name="l_a5790bf386bc" formatted="false">"エージェントはその場で停止します。チャットはその結果なしで続行します。"</string>
     <string name="l_a588d9225187" formatted="false">"ウェイクフレーズを使用するには、「設定」でConduitにマイクと音声認識へのアクセスを許可してください。"</string>
     <string name="l_a58ddf50c5ea" formatted="false">"幅"</string>
     <string name="l_a58ffb48a6cf" formatted="false">"レポートでは取り上げられませんでした"</string>
@@ -1882,6 +1902,7 @@
     <string name="l_aad068b57785" formatted="false">"アカウントとアクセス"</string>
     <string name="l_aae59f9dbbc0" formatted="false">"フィットネス"</string>
     <string name="l_aafb854cab98" formatted="false">"画面はオフです"</string>
+    <string name="l_ab1e31ee400e" formatted="false">"このチャットの委任エージェントのアクティビティがここに表示されます。"</string>
     <string name="l_ab22b8aef18e" formatted="false">"まず確認"</string>
     <string name="l_ab23fbe6eeaf" formatted="false">"すべて既読にする"</string>
     <string name="l_ab2e26dd8b88" formatted="false">"プラグイン"</string>
@@ -2093,6 +2114,7 @@
     <string name="l_bc7e56279678" formatted="false">"このホストでは画面がまだ設定されていません"</string>
     <string name="l_bc857db07872" formatted="false">"Conduitに入力するアドレスはHermesに表示されます。"</string>
     <string name="l_bce06414177f" formatted="false">"検索"</string>
+    <string name="l_bcf3e648e7d5" formatted="false">"ストリーム出力が返されませんでした。"</string>
     <string name="l_bcfc8dba0808" formatted="false">"ワークストリームに許可されている操作は変わりません。承認は「安全」での設定のままです。"</string>
     <string name="l_bd7e5281a806" formatted="false">"Hermesが表示したコードにカメラを向けてください。テキストで表示されたアドレスは、タップして選びます。"</string>
     <string name="l_bd9471e442fa" formatted="false">"インストールは Hermes のセキュリティスキャンを待っています。"</string>
@@ -2176,8 +2198,10 @@
     <string name="l_c5a6e005088e" formatted="false">"これらのボットのうち2つが同じ@ハンドルになります。いずれかのボットのタイトルを変更してから、もう一度お試しください。"</string>
     <string name="l_c5aa340f7ece" formatted="false">"丸ゴシック"</string>
     <string name="l_c5f6ecb89af0" formatted="false">"%sに送信しました"</string>
+    <string name="l_c6029340690e" formatted="false">"アクティビティを待機中…"</string>
     <string name="l_c605a6e53978" formatted="false">"レポートを受け取る"</string>
     <string name="l_c614ba7c453c" formatted="false">"自動"</string>
+    <string name="l_c652105a53d1" formatted="false">"送信しました。エージェントは次のステップで読み取ります。"</string>
     <string name="l_c660895c8e21" formatted="false">"圧縮時にそのまま残す最近のメッセージの数です。"</string>
     <string name="l_c66969baf57c" formatted="false">"このダッシュボードには複数のサインイン方法があります。ログイン画面でいずれかを選ぶか、ユーザ名とパスワードを入力して今すぐテストしてください。"</string>
     <string name="l_c67dd20ee842" formatted="false">"キー"</string>
@@ -2223,12 +2247,14 @@
     <string name="l_c9e72924efa4" formatted="false">"目標 · 一時停止中"</string>
     <string name="l_c9e76ccad2f9" formatted="false">"ファイルを保存できませんでした。もう一度お試しください。"</string>
     <string name="l_c9fb5fc4bc91" formatted="false">"キーボードを隠す"</string>
+    <string name="l_ca02761c32f1" formatted="false">"まだ出力がありません"</string>
     <string name="l_ca04227ac3bf" formatted="false">"作業中に補助モデルが読んだ内容です。"</string>
     <string name="l_ca07079c8bbb" formatted="false">"コマンドをコピー"</string>
     <string name="l_ca2414298ccb" formatted="false">"独自の委任エージェントを開始できる階層の数です。1の場合、委任エージェントは開始できません。"</string>
     <string name="l_ca3ce8f32f77" formatted="false">"アプリを検索"</string>
     <string name="l_ca4a7357765b" formatted="false">"音声の確認が必要です"</string>
     <string name="l_ca4de936f623" formatted="false">"Conduitはダッシュボードのアドレスとサインイン方法を確認し、ユーザ名とパスワードは入力した場合に限り試します。何も保存されず、まだ接続もしません。すべての内容は「確認」画面で最終確認します。"</string>
+    <string name="l_ca5c9ac0d658" formatted="false">"委任エージェントがありません"</string>
     <string name="l_ca7dec8eec42" formatted="false">"Pulseが何かに気づきました"</string>
     <string name="l_ca8618d65111" formatted="false">"ConduitとHermesマシンが同じ家庭内ネットワークまたはローカルネットワーク上にある場合に使用します。"</string>
     <string name="l_caa17a601878" formatted="false">"一時停止中：ホストがアップロードを拒否しました（%s）。"</string>
@@ -2343,6 +2369,7 @@
     <string name="l_d4c2792a7245" formatted="false">"非表示"</string>
     <string name="l_d4cd8222282b" formatted="false">"音声サーバーに接続できませんでした：%s"</string>
     <string name="l_d4f0ecb3d78c" formatted="false">"強風"</string>
+    <string name="l_d5171cf345e4" formatted="false">"このエージェントに接続できませんでした。"</string>
     <string name="l_d523ebbd1014" formatted="false">"国"</string>
     <string name="l_d5260cf4e0f9" formatted="false">"参加しました・グループの開始を待っています"</string>
     <string name="l_d53e37e540a0" formatted="false">"%s 向け"</string>
@@ -2461,6 +2488,7 @@
     <string name="l_dec1fccaba73" formatted="false">"知識"</string>
     <string name="l_dec66c5bf0f7" formatted="false">"韓国語"</string>
     <string name="l_decd4767ea3b" formatted="false">"%sに追加"</string>
+    <string name="l_decd7ca80010" formatted="false">"最新"</string>
     <string name="l_df06982d09d2" formatted="false">"Hermes がアプリから自身を更新するとき、ローカルのソース変更を残すか破棄するかを選びます。ターミナルからの更新では毎回確認されます。"</string>
     <string name="l_df0ad373b7ff" formatted="false">"ティール"</string>
     <string name="l_df233c52861e" formatted="false">"1つの委任エージェントが使える最大ターン数です。"</string>
@@ -2600,6 +2628,7 @@
     <string name="l_ebb7e14b1c9c" formatted="false">"グループ名"</string>
     <string name="l_ebd767809c05" formatted="false">"ヘルスケアデータを共有するには、HermesホストのConduitプラグインをアップデートしてください。"</string>
     <string name="l_ebe9e51ee7ca" formatted="false">"試行回数が多すぎます。1 分ほど待ってからもう一度お試しください。"</string>
+    <string name="l_ebf8a3b2109d" formatted="false">"軌道修正…"</string>
     <string name="l_ebf9b78344e7" formatted="false">"晴れ時々曇り"</string>
     <string name="l_ebff91eb0fc5" formatted="false">"Hermesでは、このモデルを使用する前に確認が必要です。"</string>
     <string name="l_ec06380e66e1" formatted="false">"プロジェクトのデフォルト"</string>
@@ -2613,6 +2642,7 @@
     <string name="l_ecb26f46e394" formatted="false">"緊急"</string>
     <string name="l_ecc98f669297" formatted="false">"作業の設定を読み込めませんでした。"</string>
     <string name="l_ecd3ebe84ce9" formatted="false">"GPT-Liveとの接続が切断されました。"</string>
+    <string name="l_ed01e4d5791a" formatted="false">"ライブ出力"</string>
     <string name="l_ed06b9794711" formatted="false">"質問を取り下げる"</string>
     <string name="l_ed1897b414d0" formatted="false">"このページを削除しますか？"</string>
     <string name="l_ed28e0686e12" formatted="false">"接続を解除"</string>
@@ -2623,8 +2653,10 @@
     <string name="l_ed642ee377f9" formatted="false">"パスワードマネージャ"</string>
     <string name="l_ed73a79fbd35" formatted="false">"カード番号を入力してください。"</string>
     <string name="l_ed7acbbe5b24" formatted="false">"このフィードはホストにもうありません。"</string>
+    <string name="l_ed7c5f6725c0" formatted="false">"委任エージェントを表示します"</string>
     <string name="l_ed89630c4cb5" formatted="false">"Conduitは、選択したヘルスケアデータを%2$s上の「%1$s」プロファイルにエンドツーエンドで暗号化して送信します。Conduitの通知リレーを経由することはなく、Conduitの開発者が見ることもできません。"</string>
     <string name="l_ed9b6e3eb7af" formatted="false">"再起動後"</string>
+    <string name="l_eda0b0e2b22f" formatted="false">"最新の委任アクティビティ"</string>
     <string name="l_eda498e89212_other" formatted="false">"全%s行を表示"</string>
     <string name="l_edbd591abc5d" formatted="false">"最終送信：%s"</string>
     <string name="l_edcc011cd673" formatted="false">"他の場所での設定のまま（%s）"</string>

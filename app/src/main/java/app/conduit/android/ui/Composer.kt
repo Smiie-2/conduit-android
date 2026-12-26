@@ -345,6 +345,9 @@ fun Composer(
     contextPercent: Double = 0.0,
     /** Tapping the ring opens the Context sheet; null hides it. */
     onOpenContext: (() -> Unit)? = null,
+    /** Queued and running delegate agents; their button shows while there are any. */
+    agentCount: Int = 0,
+    onOpenAgents: () -> Unit = {},
     /** Tapping the resting [VoiceButton] opens the live voice conversation in this chat. */
     onVoice: () -> Unit = { comingSoon() },
     modifier: Modifier = Modifier,
@@ -605,6 +608,7 @@ fun Composer(
                                             dictation.onMicTap()
                                         },
                                     )
+                                    if (agentCount > 0) ComposerAgentsButton(agentCount, closeAnd(onOpenAgents))
                                     if (onOpenContext != null) {
                                         ComposerContextRing(
                                             percent = contextPercent,
@@ -651,6 +655,8 @@ fun Composer(
                                         )
                                     }
                                 }
+
+                                if (agentCount > 0) ComposerAgentsButton(agentCount, closeAnd(onOpenAgents))
 
                                 if (onOpenContext != null) {
                                     ComposerContextRing(

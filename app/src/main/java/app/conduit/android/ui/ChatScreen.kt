@@ -586,6 +586,8 @@ fun ChatScreen(
         }
     }
     val turnStreaming = state.busy || state.streaming
+    val subagentList by viewModel.subagents.agents.collectAsStateWithLifecycle()
+    var agentsOpen by remember { mutableStateOf(false) }
     var autoReadId by remember(chatKey) { mutableStateOf<String?>(null) }
     var observedTurn by remember(chatKey) { mutableStateOf(false) }
     DisposableEffect(chatKey) {
@@ -1755,6 +1757,15 @@ fun ChatScreen(
                             )
                         }
 
+                        SubagentDock(
+                            controls = viewModel.subagents,
+                            busy = state.busy,
+                            visible = isLifecycleResumed && !isScreenCovered,
+                            open = agentsOpen,
+                            onOpenChange = { agentsOpen = it },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        )
+
                         state.approval?.let { approval ->
                             ApprovalCard(
                                 approval = approval,
@@ -1860,6 +1871,8 @@ fun ChatScreen(
                             },
                             contextPercent = contextMeter.percent,
                             onOpenContext = { contextSheetOpen = true },
+                            agentCount = subagentList.count { it.status.active },
+                            onOpenAgents = { agentsOpen = true },
                             onVoice = {
                                 if (far == null) voiceOpen = true
                                 else Toast.makeText(context, tr("Open this dashboard to talk to its bots."), Toast.LENGTH_LONG).show()
