@@ -893,15 +893,22 @@ chat reloads and offline restores.
 ### Composer: drafts
 
 Unsent words, attached files and a quoted reply stay with the chat they were
-typed in until they are sent: after going back, opening another chat or
-dashboard, or closing the app. A draft belongs to one dashboard, profile and
-chat, and follows a chat whose id changes when Hermes compacts it; all New
-Chats of a profile share one. Sending or emptying the field clears it, and a
-refused send keeps it. A group room keeps its words, not its files. Each
-dashboard keeps its 12 latest drafts, encrypted on the phone. **Sign Out**,
-**Remove Dashboard** and signing in to another account delete them. A staged
-file Android has since cleared from the cache is left out. Drafts are not
-synced between devices.
+typed in until Hermes accepts them or they wait in the outbox: after going back,
+opening another chat or dashboard, or closing the app, also while an upload is
+still running. Leaving the chat stops an upload, and its words and files return
+to the composer. If the app is closed before Hermes answers, the words return
+even though Hermes may have them. A draft belongs to one dashboard, profile and
+chat, and follows a chat whose id changes when Hermes compacts it; all New Chats
+of a profile share one. Sending or emptying the field clears it. A group room
+keeps its words, not its files. Each dashboard keeps its 12 latest drafts.
+
+Words and the quoted reply are encrypted on the phone. Attached files, long
+pastes among them, stay as ordinary files in the app's private cache. **Sign
+Out**, **Remove Dashboard** and a changed sign-in delete a dashboard's drafts.
+A sign-in counts as changed when the user name or provider differs, or when
+Conduit cannot tell, as after a new web-session or token sign-in. A staged file
+Android has since cleared from the cache is left out. Drafts are not synced
+between devices.
 
 ### Composer: attachment size
 

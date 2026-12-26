@@ -156,9 +156,12 @@ build and tooling, and [`relay/README.md`](../relay/README.md) for the push rela
 - **Composer drafts (`data/ComposerDrafts.kt`)**: unsent words, quote and staged files per dashboard, profile and chat
   (`SharingStorage("conduit_composer_drafts")`, 12 per dashboard). `ChatViewModel` collects its composer flows and saves
   every change, never on `onCleared`; a screen that finds a draft another screen wrote takes it, or puts its own words
-  above it. Each draft also records the ids its chat has gone by, so a compacted chat finds it again. A
-  `ComposerDrafts.Dashboard` handle stops writing once that dashboard is signed out or removed, and the launch sweep of
-  staged files spares the drafted ones.
+  above it. A send keeps its words in a separate `sending` list until Hermes accepts them (the request itself runs to
+  its end even if the chat is left) or the outbox holds them; a refused or abandoned send puts them back into the draft,
+  as does the next start of an app killed meanwhile. State changes in memory at once and is written on one background
+  dispatcher, newest state only, with an immediate write when the last activity stops and at sign-out. Each draft also
+  records the ids its chat has gone by, so a compacted chat finds it again. A `ComposerDrafts.Dashboard` handle stops
+  writing once that dashboard is signed out or removed, and the launch sweep of staged files spares the drafted ones.
 - **`location/`**. Phone-to-Hermes location sharing: `LocationController`/`LocationSyncEngine` own settings and sync,
   `LocationFixProvider` reads fixes, `GeofenceSpotMonitor` watches saved spots (`PulseSpotWatcher` drives Pulse "Walking past"), and
   `LocationCrypto` (`SealingScheme`: X25519 + HKDF-SHA256 + ChaCha20-Poly1305) with `SealedHostClient` seals every batch to the bound

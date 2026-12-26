@@ -39,8 +39,9 @@ or crash-reporting service.
 Your sign-in credentials (in Android Keystore-protected storage), saved chat
 lists and copies of recent conversations, your settings (including the
 device-local default-assistant choices), and pictures you chose
-for bots, and unsent composer drafts (words, quoted reply and attached files; the
-text is encrypted, and Sign Out deletes them). This is kept so the app opens quickly and is excluded from cloud
+for bots, and unsent composer drafts (words and quoted reply encrypted; attached
+files, long pastes among them, stay as files in the app's private cache; Sign Out
+and a changed sign-in delete them). This is kept so the app opens quickly and is excluded from cloud
 backup. Unsent assistant screen context and screenshots stay in memory only (apart from a temporary staged attachment when you opt in and submit a screenshot, deleted if upload fails). Submitted screen text becomes part of the saved conversation and transcript cache and follows normal conversation retention. You can erase saved chats under **Settings > Help & privacy > Delete
 Saved Chats**, sign out of a dashboard to remove its credentials, or uninstall
 the app to remove everything. **Extra headers** you set for a reverse proxy
