@@ -360,7 +360,7 @@ class HostMaintenance(
     @Synchronized
     fun restartGateway() {
         if (restarts.value.inProgress || updates.value is HermesUpdateState.Updating) return
-        restartJob = follow(
+        restartJob = follow<GatewayRestartState>(
             GatewayRestartState.Requesting,
             { restarts.value = it },
             { it is GatewayRestartState.Restarted },
