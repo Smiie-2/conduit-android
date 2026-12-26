@@ -109,15 +109,13 @@ class HermesCloud(
         override fun toString() = "Tokens(<redacted>)"
     }
 
-    @Serializable
-    private data class Binding(val agent: String, val at: Long)
-
-    /** What is kept between launches: the portal sign-in and the addresses it last listed. */
+    /** What is kept between launches: the portal sign-in and the agent at each address it last listed. */
     @Serializable
     private data class State(
         val portal: String,
         val tokens: Tokens? = null,
-        val bindings: Map<String, Binding> = emptyMap(),
+        val bindings: Map<String, String> = emptyMap(),
+        val listedAt: Long = 0,
     )
 
     /** The portal's refusal as it was read. */
@@ -158,7 +156,8 @@ class HermesCloud(
                 ).also { current = it }
         }
 
-    private val signedInState by lazy { MutableStateFlow(state.tokens != null) }
+    // Under [lock] too: a second monitor here could deadlock against a write.
+    private val signedInState by lazy(lock) { MutableStateFlow(state.tokens != null) }
     val signedIn: StateFlow<Boolean> get() = signedInState.asStateFlow()
 
     private fun write(next: State) {
@@ -243,29 +242,22 @@ class HermesCloud(
     /** `GET /api/agents`: the account's agents, whose addresses replace every one kept before. */
     suspend fun listAgents(): HermesCloudListing {
         val sent = epoch
-        var token = accessToken() ?: throw ended(sent)
-        var renewed = false
-        var body: JsonObject? = null
-        while (body == null) {
-            stillSignedIn(sent)
-            try {
-                val request = Request.Builder().url("$portal/api/agents").header("Authorization", "Bearer $token")
-                body = ask(sent, request)
-            } catch (e: Refused) {
-                if (e.status != 401) throw failed(e)
-                val next = if (renewed) null else accessToken(rejected = token)
-                if (next == null || next == token) throw endSignIn(token, sent)
-                token = next
-                renewed = true
-            }
+        val body = withPortalToken(
+            sent,
+            stale = { it.status == 401 },
+            refused = { e, token -> if (e.status == 401) endSignIn(token, sent) else failed(e) },
+        ) { token ->
+            ask(sent, Request.Builder().url("$portal/api/agents").header("Authorization", "Bearer $token"))
         }
         val at = now()
-        val bindings = mutableMapOf<String, Binding>()
-        val agents = (body["agents"] as? JsonArray).orEmpty().mapNotNull { row ->
+        val bindings = mutableMapOf<String, String>()
+        // An answer with no list in it is not an empty one, which would forget every address.
+        val rows = body["agents"] as? JsonArray ?: throw HermesCloudError.Unreadable
+        val agents = rows.mapNotNull { row ->
             val agent = row as? JsonObject ?: return@mapNotNull null
             val id = agent.text("id")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             val url = agent.text("dashboardUrl")?.let(::agentAddress)
-            if (url != null) bindings[url] = Binding(id, at)
+            if (url != null) bindings[url] = id
             HermesCloudAgent(
                 id = id,
                 name = agent.text("name")?.trim()?.takeIf { it.isNotEmpty() } ?: id,
@@ -274,7 +266,7 @@ class HermesCloud(
                 sleeping = agent.flag("isSleeping"),
             )
         }
-        commit(sent) { if (tokens == null) this else copy(bindings = bindings) }
+        commit(sent) { if (tokens == null) this else copy(bindings = bindings, listedAt = at) }
         val org = body["org"] as? JsonObject
         val team = org?.text("name")?.trim()?.takeIf { it.isNotEmpty() && !org.flag("isPersonal") }
         return HermesCloudListing(team, agents)
@@ -282,11 +274,15 @@ class HermesCloud(
 
     /** The agent the portal lists at [address], asked again once the last list is a few minutes old. */
     private suspend fun boundAgent(address: String): String? {
-        state.bindings[address]?.takeIf { now() - it.at <= BINDING_MAX_AGE_MS }?.let { return it.agent }
+        state.bindings[address]?.takeIf { now() - state.listedAt <= BINDING_MAX_AGE_MS }?.let { return it }
         if (state.tokens == null) return null
         listAgents()
-        return state.bindings[address]?.agent
+        return state.bindings[address]
     }
+
+    /** Whether the last list, however old, names [url] as an agent's. Asks nobody. */
+    fun hasListed(url: String): Boolean =
+        state.tokens != null && agentAddress(url)?.let { it in state.bindings } == true
 
     /** For a typed address: any failure says no, and the dashboard's own sign-in goes on. */
     suspend fun agentListed(url: String): String? {
@@ -308,38 +304,58 @@ class HermesCloud(
         waitOutLimit()
         val sent = epoch
         if (boundAgent(address) != agent) throw HermesCloudError.NotListed
-        var subject = accessToken() ?: throw ended(sent)
-        var renewed = false
-        while (true) {
-            stillSignedIn(sent)
-            waitOutLimit()
-            try {
-                val body = ask(
-                    sent,
-                    tokenRequest(
-                        "grant_type" to "urn:ietf:params:oauth:grant-type:token-exchange",
-                        "subject_token" to subject,
-                        "subject_token_type" to "urn:ietf:params:oauth:token-type:access_token",
-                        "audience" to "agent:$agent",
-                    ),
-                )
-                val token = body.bearer()
-                return AuthMode.Bearer(token, "", expiresAt(body, token), AGENT_PROVIDER, agent, agent)
-            } catch (e: Refused) {
-                if (e.limited) throw failed(e)
-                if (e.code == "invalid_target") throw HermesCloudError.AccessLost
-                if ((e.code == "invalid_grant" || e.status == 401) && !renewed) {
-                    renewed = true
-                    val next = accessToken(rejected = subject) ?: throw ended(sent)
-                    if (next != subject) {
-                        subject = next
-                        continue
-                    }
+        val body = withPortalToken(
+            sent,
+            stale = { !it.limited && it.code != "invalid_target" && (it.code == "invalid_grant" || it.status == 401) },
+            refused = { e, subject ->
+                when {
+                    e.limited -> failed(e)
+                    e.code == "invalid_target" || e.code == "invalid_grant" || e.status == 403 -> HermesCloudError.AccessLost
+                    e.status == 401 -> endSignIn(subject, sent)
+                    else -> failed(e)
                 }
-                if (e.code == "invalid_grant" || e.status == 403) throw HermesCloudError.AccessLost
-                if (e.status == 401) throw endSignIn(subject, sent)
-                throw failed(e)
+            },
+        ) { subject ->
+            waitOutLimit()
+            ask(
+                sent,
+                tokenRequest(
+                    "grant_type" to "urn:ietf:params:oauth:grant-type:token-exchange",
+                    "subject_token" to subject,
+                    "subject_token_type" to "urn:ietf:params:oauth:token-type:access_token",
+                    "audience" to "agent:$agent",
+                ),
+            )
+        }
+        val token = body.bearer()
+        return AuthMode.Bearer(token, "", expiresAt(body, token), AGENT_PROVIDER, agent, agent)
+    }
+
+    /**
+     * Makes [call] with the portal's access token, and once more with a renewed
+     * one when the refusal is one a [stale] token explains.
+     */
+    private suspend fun <T> withPortalToken(
+        sent: Int,
+        stale: (Refused) -> Boolean,
+        refused: (Refused, String) -> HermesCloudError,
+        call: suspend (String) -> T,
+    ): T {
+        var token = accessToken() ?: throw ended(sent)
+        try {
+            stillSignedIn(sent)
+            return try {
+                call(token)
+            } catch (e: Refused) {
+                if (!stale(e)) throw e
+                val next = accessToken(rejected = token) ?: throw ended(sent)
+                if (next == token) throw e
+                token = next
+                stillSignedIn(sent)
+                call(token)
             }
+        } catch (e: Refused) {
+            throw refused(e, token)
         }
     }
 
@@ -410,13 +426,11 @@ class HermesCloud(
 
     /** One request sent under sign-in [sent]; whatever lands after a sign-out or sign-in is dropped. */
     private suspend fun ask(sent: Int, request: Request.Builder): JsonObject = try {
-        send(request.header("Accept", "application/json").build()).also { stillSignedIn(sent) }
-    } catch (e: Refused) {
-        stillSignedIn(sent)
-        throw e
+        send(request.header("Accept", "application/json").build())
     } catch (e: IOException) {
-        stillSignedIn(sent)
         throw HermesCloudError.Unreachable
+    } finally {
+        stillSignedIn(sent)
     }
 
     private suspend fun send(request: Request): JsonObject = withContext(Dispatchers.IO) {

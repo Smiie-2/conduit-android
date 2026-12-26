@@ -621,8 +621,6 @@ class ConduitApp : Application() {
 
         CustomHeaderStore.shared = CustomHeaderStore { EncryptedRegistryStorage(this, "conduit_headers") }
         HermesCloud.shared = HermesCloud({ EncryptedRegistryStorage(this, "conduit_cloud") })
-        // Opens the file off the main thread, before the sign-in screen asks.
-        appScope.launch(Dispatchers.IO) { HermesCloud.shared.signedIn }
         val baseClient = OkHttpClient.Builder()
             .pingInterval(25, TimeUnit.SECONDS)   // websocket protocol pings: one slow pong must not drop the socket
             .readTimeout(0, TimeUnit.MILLISECONDS)    // no read timeout for the socket
@@ -631,6 +629,9 @@ class ConduitApp : Application() {
 
         dashboardRegistry = DashboardRegistry(EncryptedRegistryStorage(this))
         credentialStore = RegistryCredentialStore(EncryptedCredentialStore(this), dashboardRegistry)
+        // Opens conduit_cloud off the main thread, and only now that the encrypted
+        // store above has made the Keystore's master key, so two never make it at once.
+        appScope.launch(Dispatchers.IO) { HermesCloud.shared.signedIn }
         ReplySpeedSetting.init(this)
         ChatDeviceSettings.init(this)
         PinnedReplies.init(this)

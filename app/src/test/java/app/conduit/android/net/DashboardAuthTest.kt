@@ -737,6 +737,31 @@ class DashboardAuthTest {
     }
 
     @Test
+    fun `only a listed cloud agent gets a minute to answer the probe and discovery`() = runBlocking {
+        val waited = mutableListOf<Int>()
+        // The app's client, which leaves the timeouts to DashboardAuth.
+        val app = httpClient.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS)
+            .addInterceptor { waited += it.readTimeoutMillis(); it.proceed(it.request()) }
+            .build()
+        val url = server.url("/").toString().trimEnd('/')
+        suspend fun probe(): List<Int> {
+            waited.clear()
+            server.enqueue(MockResponse().setBody("""{"auth_required":true}"""))
+            server.enqueue(MockResponse().setResponseCode(503))
+            server.enqueue(MockResponse().setBody("""{"auth_required":true,"auth_providers":["session-token"]}"""))
+            DashboardAuth(url, app).status()
+            runCatching { DashboardAuth(url, app).discovery() }
+            return waited.distinct()
+        }
+        assertEquals(listOf(30_000), probe())
+
+        val portal = cloudPortal()
+
+        assertEquals(listOf(60_000), probe())
+        portal.server.shutdown()
+    }
+
+    @Test
     fun `a dashboard's token answer never names a cloud agent`() = runBlocking {
         server.enqueue(
             MockResponse().setBody("""{"access_token":"a","cloudAgent":"agent-1","cloud_agent":"agent-1","conduit_cloud_agent":"agent-1"}"""),

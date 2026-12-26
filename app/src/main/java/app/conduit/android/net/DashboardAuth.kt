@@ -122,8 +122,10 @@ class DashboardAuth(
         .followRedirects(false)
         .followSslRedirects(false)
         .apply {
-            if (client.readTimeoutMillis == 0) readTimeout(AUTH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            if (client.callTimeoutMillis == 0) callTimeout(AUTH_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            // A listed Hermes Cloud agent may be asleep, and wakes for its first request.
+            val wait = if (HermesCloud.shared.hasListed(this@DashboardAuth.baseUrl)) CLOUD_WAKE_TIMEOUT_MS else AUTH_TIMEOUT_MS
+            if (client.readTimeoutMillis == 0) readTimeout(wait, TimeUnit.MILLISECONDS)
+            if (client.callTimeoutMillis == 0) callTimeout(wait, TimeUnit.MILLISECONDS)
         }
         .addInterceptor(SameOriginRedirectInterceptor)
         .build()

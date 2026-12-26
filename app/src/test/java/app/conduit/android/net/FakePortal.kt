@@ -18,6 +18,9 @@ class FakePortal(val storage: RegistryStorage = InMemoryRegistryStorage()) {
     /** Answers the next token requests before the default does. */
     val tokenAnswers = mutableListOf<MockResponse>()
 
+    /** Answers the next agent lists before the default does. */
+    val listAnswers = mutableListOf<MockResponse>()
+
     /** Runs while a request is out, before it is answered. */
     var whileOut: (RecordedRequest) -> Unit = {}
 
@@ -29,6 +32,7 @@ class FakePortal(val storage: RegistryStorage = InMemoryRegistryStorage()) {
                 requests += path to body
                 whileOut(request)
                 return when {
+                    path == "/api/agents" && listAnswers.isNotEmpty() -> listAnswers.removeAt(0)
                     path == "/api/agents" -> json("""{"org":{"name":"Team Teyvat","isPersonal":false},"agents":$agents}""")
                     path != "/api/oauth/token" -> MockResponse().setResponseCode(404)
                     tokenAnswers.isNotEmpty() -> tokenAnswers.removeAt(0)

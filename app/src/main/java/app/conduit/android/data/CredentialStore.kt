@@ -146,50 +146,19 @@ internal fun <T> openOrReset(open: () -> T, reset: () -> Unit): T {
  * the sign-in but keeps them so the next one starts filled in, and only
  * [forgetDashboard] deletes them.
  */
-class EncryptedCredentialStore(context: Context) : CredentialStore {
+class EncryptedCredentialStore internal constructor(private val prefs: SharedPreferences) : CredentialStore {
 
-    private val prefs = openOrReset(
-        open = { open(context) },
-        reset = {
-            // Android backup restored the prefs without its Keystore key, or
-            // the keyset is corrupt: neither file can ever be read again.
-            context.deleteSharedPreferences(PREFS_NAME)
-            deleteMasterKey()
-        },
+    constructor(context: Context) : this(
+        openOrReset(
+            open = { open(context) },
+            reset = {
+                // Android backup restored the prefs without its Keystore key, or
+                // the keyset is corrupt: neither file can ever be read again.
+                context.deleteSharedPreferences(PREFS_NAME)
+                deleteMasterKey()
+            },
+        ),
     )
-
-    /**
-     * Opens the encrypted store and proves its values decrypt now (`all`), not
-     * on the first save: EncryptedSharedPreferences.create alone does not read
-     * the keyset's data.
-     */
-    private fun open(context: Context): SharedPreferences {
-        val prefs = EncryptedSharedPreferences.create(
-            context,
-            PREFS_NAME,
-            MasterKey.Builder(context, MasterKey.DEFAULT_MASTER_KEY_ALIAS)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build(),
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-        prefs.all
-        return prefs
-    }
-
-    /** Deletes the alias the wiped store was encrypted with, so no orphan key is left. */
-    private fun deleteMasterKey() {
-        try {
-            KeyStore.getInstance(ANDROID_KEY_STORE).apply {
-                load(null)
-                deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
-            }
-        } catch (e: GeneralSecurityException) {
-            // Nothing to delete; the store is already gone.
-        } catch (e: IOException) {
-            // Same.
-        }
-    }
 
     override fun save(c: Credentials) {
         val stored = prefs.getString(KEY_BASE_URL, null)
@@ -386,6 +355,39 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
         else prefs.contains(KEY_BASE_URL)
 
     companion object {
+        /**
+         * Opens the encrypted store and proves its values decrypt now (`all`), not
+         * on the first save: EncryptedSharedPreferences.create alone does not read
+         * the keyset's data.
+         */
+        private fun open(context: Context): SharedPreferences {
+            val prefs = EncryptedSharedPreferences.create(
+                context,
+                PREFS_NAME,
+                MasterKey.Builder(context, MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                    .build(),
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+            )
+            prefs.all
+            return prefs
+        }
+
+        /** Deletes the alias the wiped store was encrypted with, so no orphan key is left. */
+        private fun deleteMasterKey() {
+            try {
+                KeyStore.getInstance(ANDROID_KEY_STORE).apply {
+                    load(null)
+                    deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+                }
+            } catch (e: GeneralSecurityException) {
+                // Nothing to delete; the store is already gone.
+            } catch (e: IOException) {
+                // Same.
+            }
+        }
+
         private const val PREFS_NAME = "conduit_credentials"
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val KEY_BASE_URL = "base_url"

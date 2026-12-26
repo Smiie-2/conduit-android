@@ -30,6 +30,8 @@ import java.io.IOException
 import java.io.PrintStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Cases from iOS `HermesCloudTests`, plus the browser sign-in's loopback rules. */
 class HermesCloudTest {
@@ -199,6 +201,117 @@ class HermesCloudTest {
         assertEquals(307, refused<HermesCloudError.Http> { cloud.listAgents() }.status)
         assertEquals(0, elsewhere.requestCount)
         elsewhere.shutdown()
+    }
+
+    @Test
+    fun `an answer with no list in it forgets no address`() {
+        signIn()
+        portal.listAnswers += json("{}")
+        refused<HermesCloudError.Unreadable> { cloud.listAgents() }
+        assertEquals("agent-1", runBlocking { cloud.agentListed(FURINA) })
+    }
+
+    // --- the portal's token: renewed once, by one caller ---
+
+    private val newTokens = json("""{"access_token":"new-access","refresh_token":"new-refresh","expires_in":900}""")
+
+    private fun unauthorized() = MockResponse().setResponseCode(401)
+
+    private fun grantTypes() = portal.tokenRequests().map { field(it, "grant_type")!!.substringAfterLast(':') }
+
+    @Test
+    fun `a refused exchange renews the portal token and asks once more`() {
+        signIn()
+        portal.requests.clear()
+        portal.tokenAnswers += listOf(json("""{"error":"invalid_grant"}""", 400), newTokens)
+
+        assertEquals("agent-bearer", runBlocking { cloud.agentGrant("agent-1", FURINA) }.accessToken)
+
+        assertEquals(listOf("token-exchange", "refresh_token", "token-exchange"), grantTypes())
+        assertEquals("new-access", field(portal.tokenRequests().last(), "subject_token"))
+    }
+
+    @Test
+    fun `a second refused exchange means the agent is out of reach`() {
+        signIn()
+        portal.requests.clear()
+        portal.tokenAnswers += listOf(
+            json("""{"error":"invalid_grant"}""", 400), newTokens, json("""{"error":"invalid_grant"}""", 400),
+        )
+
+        refused<HermesCloudError.AccessLost> { cloud.agentGrant("agent-1", FURINA) }
+
+        assertEquals(listOf("token-exchange", "refresh_token", "token-exchange"), grantTypes())
+        assertTrue(cloud.signedIn.value)
+    }
+
+    @Test
+    fun `a list refused once is asked again with a renewed token`() {
+        signIn()
+        portal.requests.clear()
+        portal.listAnswers += unauthorized()
+        portal.tokenAnswers += newTokens
+
+        assertEquals(1, runBlocking { cloud.listAgents() }.agents.size)
+
+        assertEquals(listOf("/api/agents", "/api/oauth/token", "/api/agents"), portal.requests.map { it.first })
+    }
+
+    @Test
+    fun `a list refused with a renewed token ends the sign-in`() {
+        signIn()
+        portal.requests.clear()
+        portal.listAnswers += listOf(unauthorized(), unauthorized())
+        portal.tokenAnswers += newTokens
+
+        refused<HermesCloudError.SignInEnded> { cloud.listAgents() }
+
+        assertEquals(listOf("/api/agents", "/api/oauth/token", "/api/agents"), portal.requests.map { it.first })
+        assertFalse(cloud.signedIn.value)
+        assertFalse("new-refresh" in portal.storage.read().orEmpty())
+    }
+
+    @Test
+    fun `two callers spend the rotating refresh token once`() {
+        signIn()
+        portal.requests.clear()
+        portal.clock += 880_000
+        portal.tokenAnswers += newTokens
+        portal.whileOut = { if (it.path == "/api/oauth/token") Thread.sleep(500) }
+
+        runBlocking {
+            val first = async(Dispatchers.IO) { cloud.listAgents() }
+            val second = async(Dispatchers.IO) { cloud.listAgents() }
+            first.await()
+            second.await()
+        }
+
+        assertEquals(listOf("refresh_token"), grantTypes())
+    }
+
+    @Test
+    fun `a caller that leaves mid-refresh doesn't lose the rotated token`() {
+        signIn()
+        portal.clock += 880_000
+        portal.tokenAnswers += newTokens
+        val out = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        portal.whileOut = {
+            if (it.path == "/api/oauth/token") {
+                out.countDown()
+                answer.await(5, TimeUnit.SECONDS)
+            }
+        }
+
+        runBlocking {
+            val caller = launch(Dispatchers.IO) { cloud.listAgents() }
+            assertTrue(out.await(5, TimeUnit.SECONDS))
+            caller.cancel()
+            answer.countDown()
+            caller.join()
+        }
+
+        assertTrue("new-refresh" in portal.storage.read().orEmpty())
     }
 
     @Test
