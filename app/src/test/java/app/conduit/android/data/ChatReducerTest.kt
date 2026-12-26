@@ -72,6 +72,17 @@ class ChatReducerTest {
     }
 
     @Test
+    fun `an error with no start gets its own row below a note, not the finished reply`() {
+        var s = reduce(empty, StreamEvent.MessageStart(LIVE, turnId = "turn"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "Done", turnId = "turn"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, null, "Done"))
+        s = ChatReducer.systemNote(s, "asked", "slash-1")
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, null, "host died", "error"))
+
+        assertEquals(listOf("Done", "asked", "host died"), texts(s))
+    }
+
+    @Test
     fun `a turn that ends under a note settles its own reply`() {
         val started = reduce(empty, StreamEvent.MessageStart(LIVE))
         val empty = reduce(ChatReducer.systemNote(started, "asked", "slash-1"), StreamEvent.Interrupted(LIVE))

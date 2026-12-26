@@ -726,7 +726,8 @@ object ChatReducer {
             val id = e.messageId?.takeIf { it.isNotBlank() } ?: last.id
             msgs = msgs.toMutableList().also { it[idx] = last.copy(id = id, text = text) }
         } else if (e.content != null) {
-            if (s.turnId != null && last?.role == Role.Assistant) {
+            // An error with no start of its own is not more of a reply a note has closed off.
+            if (s.turnId != null && last?.role == Role.Assistant && (e.status != "error" || idx == msgs.lastIndex)) {
                 // The turn's words after a step whose own completion carried none.
                 msgs = msgs.toMutableList().also {
                     it[idx] = last.copy(text = joinSegments(last.text, e.content))
