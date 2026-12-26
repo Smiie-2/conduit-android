@@ -214,9 +214,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -588,10 +586,7 @@ fun ChatScreen(
         }
     }
     val turnStreaming = state.busy || state.streaming
-    // Only the count: every agent event changes the list, and would recompose the composer.
-    val agentCount by remember(viewModel) {
-        viewModel.subagents.agents.map { agents -> agents.count { it.status.active } }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(0)
+    val agentCount by viewModel.subagents.activeCount.collectAsStateWithLifecycle(0)
     var agentsOpen by remember { mutableStateOf(false) }
     var autoReadId by remember(chatKey) { mutableStateOf<String?>(null) }
     var observedTurn by remember(chatKey) { mutableStateOf(false) }

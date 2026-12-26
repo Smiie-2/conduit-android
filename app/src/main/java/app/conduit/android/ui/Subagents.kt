@@ -10,9 +10,12 @@ import app.conduit.android.proto.upsert
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,6 +34,9 @@ class Subagents(
 
     private val _agents = MutableStateFlow<List<Subagent>>(emptyList())
     val agents: StateFlow<List<Subagent>> = _agents.asStateFlow()
+
+    /** Only the count: every agent event changes the list, and would recompose the composer. */
+    val activeCount: Flow<Int> = _agents.map { agents -> agents.count { it.status.active } }.distinctUntilChanged()
     private val _cards = MutableStateFlow<Map<String, Card>>(emptyMap())
     val cards: StateFlow<Map<String, Card>> = _cards.asStateFlow()
 
