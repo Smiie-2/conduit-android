@@ -1343,6 +1343,23 @@ order is kept on this phone for each dashboard and profile, not synced, and
 follows a compacted chat. A chat pinned since goes on top, as does one unpinned
 and pinned again.
 
+### Searching chats
+
+Chats search matches titles and previews of the listed chats as you type.
+After a 300 ms pause it also asks Hermes to search inside the messages, and
+lists what it finds under **In messages**, at most 20 chats, each with up to two
+lines of the matching text and the matched words highlighted.
+
+- At least two characters are needed. Punctuation counts as a space, so it isn't
+  read as search syntax; a whole session id is searched as typed.
+- A chat already listed above isn't repeated. Archived and deleted chats, bot
+  workstreams and Pulse's chat stay out, and under a filter only chats that
+  filter lists show.
+- A chat Conduit hasn't listed opens on tap and has no menu or time.
+- A Hermes without the search route (`GET /api/sessions/search`) keeps the title
+  search and shows no error. Any other failed search is silent too.
+- **All** profiles searches titles and previews only.
+
 ### Chat categories
 
 Touch and hold a chat (or open its ⋯ menu) and pick **Category** to file it
