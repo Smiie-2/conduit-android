@@ -7,6 +7,8 @@ import app.conduit.android.data.InMemoryRegistryStorage
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.AuthMode
 import app.conduit.android.net.AuthError
+import app.conduit.android.net.FakePortal
+import app.conduit.android.net.HermesCloud
 import app.conduit.android.net.DashboardSignInDecision
 import app.conduit.android.net.CloudflareAccessHolder
 import app.conduit.android.net.CloudflareAccessToken
@@ -19,6 +21,8 @@ import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +42,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -1522,6 +1527,130 @@ class SignInViewModelTest {
     // --- helpers ---
 
     private fun newVm() = SignInViewModel(FakeConnection(), FakeAuthSource())
+
+    // --- Hermes Cloud ---
+
+    private val agentUrl = "https://furina.agents.test"
+
+    /** Signed in to Hermes Cloud, with [agentUrl] just listed. */
+    private fun signedInCloud(portal: FakePortal): HermesCloud = portal.cloud().also {
+        runBlocking { it.finishSignIn("code", "verifier", "http://127.0.0.1:1/callback") }
+        portal.requests.clear()
+    }
+
+    private fun cloudVm(
+        cloud: HermesCloud,
+        conn: FakeConnection,
+        decision: DashboardSignInDecision = DashboardSignInDecision.Browser(null),
+    ) = SignInViewModel(conn, FakeAuthSource(authRequired = true, decision = decision), cloud = cloud)
+
+    /** The portal answers on a real thread, outside the test's clock. */
+    private fun TestScope.until(done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < end) {
+            advanceUntilIdle()
+            if (done()) return
+            Thread.sleep(10)
+        }
+        fail("timed out")
+    }
+
+    private fun assertSignedInWithCloud(vm: SignInViewModel, conn: FakeConnection) {
+        val grant = conn.lastCredentials?.mode as AuthMode.Bearer
+        assertEquals("agent-1", grant.cloudAgent)
+        assertEquals("agent-bearer", grant.accessToken)
+        assertNull(vm.state.value.browserAuthorizeUrl)
+    }
+
+    @Test
+    fun `an address Hermes Cloud lists signs in with no browser`() = runTest {
+        val portal = FakePortal()
+        val conn = FakeConnection()
+        val vm = cloudVm(signedInCloud(portal), conn)
+        vm.onUrlChange(agentUrl)
+
+        vm.checkUrl()
+        until { vm.state.value.signedIn }
+
+        assertSignedInWithCloud(vm, conn)
+        portal.server.shutdown()
+    }
+
+    @Test
+    fun `a confirmed link and the browser button use the Hermes Cloud grant too`() = runTest {
+        val portal = FakePortal()
+        val cloud = signedInCloud(portal)
+        val linked = FakeConnection()
+        val confirmed = cloudVm(cloud, linked)
+        confirmed.onUrlChange(agentUrl)
+        confirmed.connectConfirmed()
+        until { confirmed.state.value.signedIn }
+        assertSignedInWithCloud(confirmed, linked)
+
+        val conn = FakeConnection()
+        val vm = cloudVm(cloud, conn, DashboardSignInDecision.PasswordOrBrowser(null))
+        vm.onUrlChange(agentUrl)
+        vm.checkUrl()
+        until { vm.state.value.step == SignInStep.Password }
+        vm.signInWithBrowser()
+        until { vm.state.value.signedIn }
+        assertSignedInWithCloud(vm, conn)
+        portal.server.shutdown()
+    }
+
+    @Test
+    fun `an unlisted address, or no Hermes Cloud sign-in, keeps the browser step`() = runTest {
+        val portal = FakePortal()
+        val other = FakePortal()
+        for ((cloud, url) in listOf(portal.cloud() to agentUrl, signedInCloud(other) to "https://own.example.com")) {
+            val conn = FakeConnection()
+            val vm = cloudVm(cloud, conn)
+            vm.onUrlChange(url)
+            vm.checkUrl()
+            until { vm.state.value.step == SignInStep.Browser }
+            assertNull(conn.lastCredentials)
+            assertNull(vm.state.value.error)
+        }
+        assertTrue(portal.requests.isEmpty())
+        assertTrue(other.tokenRequests().isEmpty())
+        portal.server.shutdown()
+        other.server.shutdown()
+    }
+
+    @Test
+    fun `a password sign-in at a listed address never asks the portal`() = runTest {
+        val portal = FakePortal()
+        val conn = FakeConnection()
+        val vm = cloudVm(signedInCloud(portal), conn, DashboardSignInDecision.Password)
+        vm.onUrlChange(agentUrl)
+        vm.checkUrl()
+        until { vm.state.value.step == SignInStep.Password }
+        vm.onUsernameChange("u")
+        vm.onPasswordChange("p")
+        vm.signInWithPassword()
+        until { vm.state.value.signedIn }
+
+        assertEquals(AuthMode.Password("u", "p"), conn.lastCredentials?.mode)
+        assertTrue(portal.requests.isEmpty())
+        portal.server.shutdown()
+    }
+
+    @Test
+    fun `a refused grant says why and signs nothing in`() = runTest {
+        val portal = FakePortal()
+        val conn = FakeConnection()
+        val vm = cloudVm(signedInCloud(portal), conn)
+        portal.tokenAnswers += FakePortal.json("""{"error":"invalid_target"}""", 400)
+        vm.onUrlChange(agentUrl)
+
+        vm.checkUrl()
+        until { vm.state.value.error != null }
+
+        assertEquals("Your Hermes Cloud account can no longer reach this agent.", vm.state.value.error)
+        assertFalse(vm.state.value.busy)
+        assertNull(conn.lastCredentials)
+        portal.server.shutdown()
+    }
 
     // --- Cloudflare Access service token ---
 

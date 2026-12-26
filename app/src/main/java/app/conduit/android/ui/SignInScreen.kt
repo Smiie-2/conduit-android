@@ -42,6 +42,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -148,6 +149,7 @@ fun SignInScreen(
     var showSetup by rememberSaveable { mutableStateOf(false) }
     var showDiagnostics by rememberSaveable { mutableStateOf(false) }
     var showScanner by remember { mutableStateOf(false) }
+    var showHermesCloud by rememberSaveable { mutableStateOf(false) }
     var certificateAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var showExtraHeaders by rememberSaveable { mutableStateOf(false) }
     var showPassword by remember(state.step) { mutableStateOf(false) }
@@ -217,6 +219,22 @@ fun SignInScreen(
         return
     }
 
+    if (showHermesCloud) {
+        val close = {
+            showHermesCloud = false
+            viewModel.hermesCloud.close()
+        }
+        HermesCloudSheet(
+            model = viewModel.hermesCloud,
+            // The picked address goes on as a typed one does.
+            onPick = { url ->
+                close()
+                viewModel.onUrlChange(url)
+                viewModel.checkUrl()
+            },
+            onDismiss = close,
+        )
+    }
     // A scanned sign-in code (iOS `DashboardCodeScanner`): a connect link
     // applies like a deep link; a plain address fills the field and checks
     // it, as the address step's Connect does.
@@ -406,6 +424,7 @@ fun SignInScreen(
                             onUrlChange = viewModel::onUrlChange,
                             onCheckUrl = viewModel::checkUrl,
                             onScanQr = { showScanner = true },
+                            onHermesCloud = { showHermesCloud = true },
                             onRequestForget = { confirmForget = true },
                         )
 
@@ -669,6 +688,7 @@ internal fun AddressCard(
     onCheckUrl: () -> Unit,
     onScanQr: () -> Unit,
     onRequestForget: () -> Unit,
+    onHermesCloud: () -> Unit = {},
 ) {
     val isUrlStep = state.step == SignInStep.Url
     val scanQrContentDescription = tr("Scan a sign-in QR code")
@@ -790,6 +810,24 @@ internal fun AddressCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .semantics { contentDescription = scanQrContentDescription },
+                )
+
+                // The agents Nous runs for this account, with no address to type.
+                ConduitAccentButton(
+                    label = tr("Hermes Cloud"),
+                    icon = Icons.Outlined.Cloud,
+                    onClick = onHermesCloud,
+                    enabled = !state.busy,
+                    style = AccentButtonStyle.TONAL,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            if (state.cloudSigningIn) {
+                Text(
+                    tr("Signing in with Hermes Cloud…"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ConduitColors.TextSecondary,
                 )
             }
         }

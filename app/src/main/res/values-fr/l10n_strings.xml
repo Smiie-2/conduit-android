@@ -3,6 +3,7 @@
 <resources>
     <string name="l_00040bab8a78" formatted="false">"Travail"</string>
     <string name="l_0005027d894f" formatted="false">"Planifie"</string>
+    <string name="l_00130e436ee8" formatted="false">"Hermes Cloud"</string>
     <string name="l_0013235a77a0" formatted="false">"Pour recevoir un appel quand quelque chose se produit, demandez à Hermes de le surveiller : « Vérifie mon homelab toutes les 5 minutes et appelle-moi s'il est hors ligne depuis plus de 10 minutes. » Hermes met en place une vérification planifiée qui vous appelle."</string>
     <string name="l_0022bedc833a" formatted="false">"Déjà fait"</string>
     <string name="l_002ff598115d" formatted="false">"Question"</string>
@@ -426,6 +427,7 @@
     <string name="l_237dfa0a21c8" formatted="false">"Privé"</string>
     <string name="l_23a46c5b1293" formatted="false">"Impossible de lire ce format ici. Ouvrez-le plutôt en plein écran."</string>
     <string name="l_23afb2647972" formatted="false">"Historique sur l'hôte"</string>
+    <string name="l_23b4d9cf8124" formatted="false">"Votre connexion Hermes Cloud a pris fin. Reconnectez-vous à Hermes Cloud."</string>
     <string name="l_24345a14377f" formatted="false">"Aujourd’hui"</string>
     <string name="l_244c710f7abf" formatted="false">"Le rapide ici"</string>
     <string name="l_24544bebed36" formatted="false">"Réponse épinglée"</string>
@@ -878,6 +880,7 @@
     <string name="l_4bf2cc96cb54" formatted="false">"Envoyer des fichiers"</string>
     <string name="l_4bf64225ada5" formatted="false">"Connectez une app une fois et Hermes pourra y lire et agir pour vous, dans n'importe quel chat. Vous vous connectez sur la page de l'app elle-même ; Hermes et Nous Portal gardent la connexion, jamais Conduit."</string>
     <string name="l_4c078126d382" formatted="false">"Aucun plugin correspondant"</string>
+    <string name="l_4c08501fb738" formatted="false">"Ne fonctionne pas"</string>
     <string name="l_4c1accf2c5bd" formatted="false">"Pulse a signalé ceci : %s\n\nDis-m'en plus."</string>
     <string name="l_4c21f75bc670" formatted="false">"Impossible de créer le bot : %s"</string>
     <string name="l_4c4a2e80cc87" formatted="false">"Avertissement"</string>
@@ -992,6 +995,7 @@
     <string name="l_54838c6603f5" formatted="false">"Associer un ordinateur"</string>
     <string name="l_54908ce9e498" formatted="false">"Rechercher des infos"</string>
     <string name="l_54a2cf5e634d" formatted="false">"Navigateur"</string>
+    <string name="l_54aac2332451" formatted="false">"Hermes Cloud ne liste plus cet agent à cette adresse. Reconnectez-vous depuis Hermes Cloud."</string>
     <string name="l_54ac8eb3adf4" formatted="false">"Réinitialiser les onglets"</string>
     <string name="l_54b50c708cc3" formatted="false">"Conduit demande une fois par fournisseur. Vous pouvez retirer votre accord dans Réglages &gt; Voix."</string>
     <string name="l_54c45c033f5e" formatted="false">"Bloque"</string>
@@ -1066,6 +1070,7 @@
     <string name="l_5bb7829901d4" formatted="false">"Mes bots"</string>
     <string name="l_5bbd3488aab7" formatted="false">"Reprendre la lecture de la réponse"</string>
     <string name="l_5bbe3ddff5d1" formatted="false">"En coulisses"</string>
+    <string name="l_5bc1ee989c48" formatted="false">"Cet agent n’a pas encore de tableau de bord à ouvrir."</string>
     <string name="l_5bcd602254f3" formatted="false">"Transcription"</string>
     <string name="l_5be826730984" formatted="false">"Dites « appelle-moi quand c'est fini » pendant un appel en direct, ou demandez à Hermes de vous appeler dans une discussion. Hermes vous appelle au sujet de ce job une fois l'appel terminé ; s'il se termine pendant que vous parlez encore, vous l'apprenez dans l'appel."</string>
     <string name="l_5c0ca97a7250" formatted="false">"Tokens à partir desquels un délégué compresse son contexte, 16000 ou plus. 0 suit le réglage principal."</string>
@@ -1283,7 +1288,9 @@
     <string name="l_701c483f813c" formatted="false">"Grille"</string>
     <string name="l_7044c3104095" formatted="false">"Réactiver"</string>
     <string name="l_7046ff705b7b" formatted="false">"Seulement le bot qui l’a enregistré, et toi."</string>
+    <string name="l_70552d358b2e" formatted="false">"Votre compte Hermes Cloud n’a plus accès à cet agent."</string>
     <string name="l_707268248b24" formatted="false">"Conduit gère cet en-tête lui-même : il ne peut pas être défini ici."</string>
+    <string name="l_7085878ae3db" formatted="false">"Ce compte n’a pas encore d’agent sur Hermes Cloud. Créez-en un dans Nous Portal, puis vérifiez à nouveau."</string>
     <string name="l_708d37e62c27" formatted="false">"Sur demande"</string>
     <string name="l_709a23220f2c" formatted="false">"Nom"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes n'a pas accepté cette requête. Mettre à jour Hermes et Conduit règle généralement le problème."</string>
@@ -1486,6 +1493,7 @@
     <string name="l_834b52625b1e" formatted="false">"Cette option est réservée à une infrastructure HTTPS que vous exploitez déjà : Conduit ne vous guide pas pour en créer une."</string>
     <string name="l_834e52878428" formatted="false">"Ce qu’il fait lui-même"</string>
     <string name="l_838decec9174" formatted="false">"Tes bots enregistrent ce qu’ils ont, tiennent à jour ou peuvent obtenir, pour que les autres sachent à qui demander. L’annuaire contient des titres, de courtes descriptions et des emplacements, jamais le contenu, et trouver une entrée ne donne rien à un bot : il doit encore la demander au bot qui l’a. Un bot peut rendre une de ses entrées plus privée ; toi seul peux l’ouvrir, ici ou dans ce que détient un bot."</string>
+    <string name="l_83a6fd7b7878" formatted="false">"Veuillez réessayer."</string>
     <string name="l_83a829e03200" formatted="false">"Assurée"</string>
     <string name="l_83e86e926459" formatted="false">"Hermes n’exécute pas /%s pour les discussions Conduit."</string>
     <string name="l_843e315bb42f" formatted="false">"Le trier"</string>
@@ -1601,6 +1609,7 @@
     <string name="l_8dcfd206afe1" formatted="false">"Impossible de lire %s."</string>
     <string name="l_8e1381665797" formatted="false">"Dans vos contacts"</string>
     <string name="l_8e3df45a49db" formatted="false">"Copié"</string>
+    <string name="l_8e56712612f1" formatted="false">"Hermes Cloud a envoyé une réponse que Conduit ne peut pas lire."</string>
     <string name="l_8e7caff69917" formatted="false">"Notifications refusées"</string>
     <string name="l_8e86ab1dddc1" formatted="false">"Supprimer les discussions enregistrées sur cet appareil ?"</string>
     <string name="l_8e8d11635777" formatted="false">"Jeton de session"</string>
@@ -1686,6 +1695,7 @@
     <string name="l_94e9278d73e1" formatted="false">"Envoyer votre voix à %s ?"</string>
     <string name="l_952f375412e8" formatted="false">"Lancer"</string>
     <string name="l_956bfe263fad" formatted="false">"Le modèle avec lequel Hermes vous répond dans une conversation vocale. Le raisonnement est désactivé par défaut pour que les réponses commencent plus tôt ; les messages saisis conservent le modèle de la discussion. Hermes Desktop utilise aussi ce réglage."</string>
+    <string name="l_9585b9f4e363" formatted="false">"Les tableaux de bord Hermes Cloud s’ouvrent en HTTPS."</string>
     <string name="l_9586ee780fc2" formatted="false">"Mettez à jour le plugin Conduit sur votre hôte Hermes pour utiliser Local Live."</string>
     <string name="l_95a1092eac6f" formatted="false">"Afficher tout l’écran"</string>
     <string name="l_95a50fffa4c0" formatted="false">"Continuité"</string>
@@ -1832,6 +1842,7 @@
     <string name="l_a0fb821bdaf9" formatted="false">"Objectif"</string>
     <string name="l_a0fe89f445e4" formatted="false">"SAISIE REQUISE"</string>
     <string name="l_a108153b5fe2" formatted="false">"Forte pluie"</string>
+    <string name="l_a1127dfcfa90" formatted="false">"Connexion avec Hermes Cloud…"</string>
     <string name="l_a1141eb96836" formatted="false">"Jeton"</string>
     <string name="l_a124947cbd2d" formatted="false">"Faible"</string>
     <string name="l_a126722ec044" formatted="false">"À vérifier"</string>
@@ -1915,6 +1926,7 @@
     <string name="l_a798882f1c31" formatted="false">"Verrouillé"</string>
     <string name="l_a79d5c6b190f" formatted="false">"%s dit que c’est déplacé"</string>
     <string name="l_a7adf565f5d7" formatted="false">"La dictée a besoin d’accéder au micro. Vous pouvez l’autoriser dans Réglages."</string>
+    <string name="l_a7d00ebeb963" formatted="false">"Hermes Cloud demande à Conduit d’attendre %s s avant de se reconnecter."</string>
     <string name="l_a7e76fb964fd" formatted="false">"Connexion impossible"</string>
     <string name="l_a817d7eb8e0f" formatted="false">"Prompt"</string>
     <string name="l_a866cbd01a75_many" formatted="false">"%s outils désactivés"</string>
@@ -1946,6 +1958,7 @@
     <string name="l_aab6042454d8" formatted="false">"Hermes a répondu d’une façon que cette version de Conduit ne comprend pas. Mettez Conduit à jour et réessayez."</string>
     <string name="l_aacc7f59e36f" formatted="false">"votre calendrier"</string>
     <string name="l_aad068b57785" formatted="false">"Comptes et accès"</string>
+    <string name="l_aad2499e0db6" formatted="false">"Connectez-vous une fois avec votre compte Nous, et Conduit liste les agents que Hermes Cloud fait tourner pour vous. Choisissez-en un, sans adresse à saisir."</string>
     <string name="l_aae59f9dbbc0" formatted="false">"Forme"</string>
     <string name="l_aafb854cab98" formatted="false">"L’écran est arrêté"</string>
     <string name="l_ab22b8aef18e" formatted="false">"Vérifier d’abord"</string>
@@ -2036,6 +2049,7 @@
     <string name="l_b1429a72540c" formatted="false">"Programme une tâche"</string>
     <string name="l_b15a12fed329" formatted="false">"Survolté"</string>
     <string name="l_b162a974b97a" formatted="false">"Tes autres bots ne trouveront plus « %1$s ». %2$s le garde ; il peut l’enregistrer à nouveau."</string>
+    <string name="l_b16c2da35dc3" formatted="false">"Hermes Cloud n’a pas pu répondre (HTTP %s). Réessayez dans un instant."</string>
     <string name="l_b18b2ece95c7" formatted="false">"Grok Live a refusé la connexion."</string>
     <string name="l_b1a1aebb7a5e" formatted="false">"Apps que Hermes peut utiliser pour vous"</string>
     <string name="l_b1a5954a483f" formatted="false">"Élevé"</string>
@@ -2208,6 +2222,7 @@
     <string name="l_c223610f64a6" formatted="false">"De retour demain"</string>
     <string name="l_c229c05af729" formatted="false">"Envoyer vers"</string>
     <string name="l_c233a73aa85f" formatted="false">"Saisissez votre réponse…"</string>
+    <string name="l_c239259f1f8d" formatted="false">"Impossible de joindre Hermes Cloud. Vérifiez votre connexion et réessayez."</string>
     <string name="l_c242e28b953c" formatted="false">"Approbations et sécurité"</string>
     <string name="l_c27ab910edb6" formatted="false">"Revue en arrière-plan"</string>
     <string name="l_c27e0a87b152" formatted="false">"Impossible de rechercher des mises à jour : %s"</string>
@@ -2227,10 +2242,12 @@
     <string name="l_c3eb2a20e4dd" formatted="false">"À examiner avant de l'installer"</string>
     <string name="l_c40500652307" formatted="false">"Codes 2FA"</string>
     <string name="l_c41387a0ef2e" formatted="false">"Description du tableau"</string>
+    <string name="l_c425a37fdac5" formatted="false">"Vos agents sur Hermes Cloud."</string>
     <string name="l_c454869975a3" formatted="false">"Aucun projet"</string>
     <string name="l_c4678e8bcc48_many" formatted="false">"%s comptes"</string>
     <string name="l_c4678e8bcc48_one" formatted="false">"%s compte"</string>
     <string name="l_c4678e8bcc48_other" formatted="false">"%s comptes"</string>
+    <string name="l_c46d4f5929b0" formatted="false">"La connexion a été annulée."</string>
     <string name="l_c473fe4db801" formatted="false">"Aller à votre question"</string>
     <string name="l_c4740e4ca28c" formatted="false">"Exécution"</string>
     <string name="l_c49402dc20c2" formatted="false">"Local Live n’est pas disponible sur ce serveur Hermes."</string>
@@ -2510,6 +2527,7 @@
     <string name="l_dbbacb674398" formatted="false">"HTTPS et certificats"</string>
     <string name="l_dbd02580d357" formatted="false">"Plus de nouvelles sur « %s »"</string>
     <string name="l_dbd727e75a44" formatted="false">"Vous avez désactivé ce type"</string>
+    <string name="l_dbf2d296275f" formatted="false">"Vos agents sur Hermes Cloud, dans %s."</string>
     <string name="l_dbf90e3cb4a6" formatted="false">"Site (facultatif)"</string>
     <string name="l_dc3431be059f" formatted="false">"Copier le chemin"</string>
     <string name="l_dc353487021a" formatted="false">"À l'écoute"</string>
@@ -2569,6 +2587,7 @@
     <string name="l_e140d0ced246" formatted="false">"Lieux seulement"</string>
     <string name="l_e1746f2c11b3" formatted="false">"Modifier le lieu"</string>
     <string name="l_e175a5f059e5" formatted="false">"Domaine HTTPS existant"</string>
+    <string name="l_e185048ce3c0" formatted="false">"Revérifier"</string>
     <string name="l_e1b5511cedc4" formatted="false">"Adresse actuelle du tableau de bord"</string>
     <string name="l_e1be6e3cda87" formatted="false">"Signalé récemment, et rien n'a changé depuis"</string>
     <string name="l_e1bf80114125" formatted="false">"Tout ce qui a été appris avant a été oublié"</string>
@@ -2654,6 +2673,7 @@
     <string name="l_e927dd52152a" formatted="false">"Effacer cet objectif ?"</string>
     <string name="l_e94f0d1113d9" formatted="false">"Impossible de mettre à jour la compétence : %s"</string>
     <string name="l_e963907dac5c" formatted="false">"Supprimer"</string>
+    <string name="l_e970ec81b2e9" formatted="false">"Se connecter avec Nous Portal"</string>
     <string name="l_e98ddd86fdb5" formatted="false">"Supprimer cet élément ?"</string>
     <string name="l_e9a16f4855b7" formatted="false">"Ses autres modifications ne sont pas affichées."</string>
     <string name="l_e9a1d30b9406" formatted="false">"Reportée à la semaine prochaine. Elle revient alors comme nouvelle."</string>
@@ -2849,6 +2869,7 @@
     <string name="l_fad0554cb2ea" formatted="false">"Worktree"</string>
     <string name="l_fae60b308a6d" formatted="false">"Abonnement Nous"</string>
     <string name="l_fb06270f7c21" formatted="false">"Page"</string>
+    <string name="l_fb1974c67a62" formatted="false">"En veille, se réveille à l’ouverture"</string>
     <string name="l_fb28ea16c3e3" formatted="false">"Aucune tâche planifiée"</string>
     <string name="l_fb710f5e7493" formatted="false">"En discuter"</string>
     <string name="l_fb729055b3fe" formatted="false">"Compétences et outils"</string>
@@ -2859,6 +2880,7 @@
     <string name="l_fb9bb960fff9" formatted="false">"Chemin côté serveur pour les nouveaux espaces de travail."</string>
     <string name="l_fbc0a850a536" formatted="false">"Pulse m'a rappelé : %1$s\n\nC'est venu pendant le travail sur la tâche Kanban %2$s. Regarde la tâche sur le tableau et, si elle est bloquée, relance-la."</string>
     <string name="l_fbce89d2cd26" formatted="false">"Impossible de supprimer la tâche planifiée : %s"</string>
+    <string name="l_fbde7988217f" formatted="false">"Se déconnecter de Hermes Cloud"</string>
     <string name="l_fbe30497e29c" formatted="false">"Demandez à Hermes un suivi, une liste de contrôle ou une calculatrice : il peut la publier ici."</string>
     <string name="l_fbe3c91cce47_many" formatted="false">"Après %s notifications laissées de côté"</string>
     <string name="l_fbe3c91cce47_one" formatted="false">"Après %s notification laissée de côté"</string>

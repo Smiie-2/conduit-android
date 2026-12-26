@@ -3,6 +3,7 @@
 <resources>
     <string name="l_00040bab8a78" formatted="false">"Kantor"</string>
     <string name="l_0005027d894f" formatted="false">"Merencanakan"</string>
+    <string name="l_00130e436ee8" formatted="false">"Hermes Cloud"</string>
     <string name="l_0013235a77a0" formatted="false">"Agar ditelepon saat sesuatu terjadi, minta Hermes memantaunya: “Periksa homelab saya setiap 5 menit dan telepon saya kalau mati lebih dari 10 menit.” Hermes menyiapkan pemeriksaan terjadwal yang menelepon Anda."</string>
     <string name="l_0022bedc833a" formatted="false">"Sudah selesai"</string>
     <string name="l_002ff598115d" formatted="false">"Pertanyaan"</string>
@@ -412,6 +413,7 @@
     <string name="l_237dfa0a21c8" formatted="false">"Pribadi"</string>
     <string name="l_23a46c5b1293" formatted="false">"Format ini tidak dapat diputar di sini. Buka di layar penuh."</string>
     <string name="l_23afb2647972" formatted="false">"Riwayat di host"</string>
+    <string name="l_23b4d9cf8124" formatted="false">"Sesi masuk Hermes Cloud Anda telah berakhir. Masuk lagi ke Hermes Cloud."</string>
     <string name="l_24345a14377f" formatted="false">"Hari ini"</string>
     <string name="l_244c710f7abf" formatted="false">"Yang cepat di sini"</string>
     <string name="l_24544bebed36" formatted="false">"Balasan tersemat"</string>
@@ -844,6 +846,7 @@
     <string name="l_4bf2cc96cb54" formatted="false">"Unggah File"</string>
     <string name="l_4bf64225ada5" formatted="false">"Hubungkan aplikasi sekali dan Hermes bisa membaca serta bertindak di dalamnya untukmu, di chat mana pun. Kamu masuk di halaman aplikasi itu sendiri; Hermes dan Nous Portal menyimpan proses masuknya, bukan Conduit."</string>
     <string name="l_4c078126d382" formatted="false">"Tidak ada plugin yang cocok"</string>
+    <string name="l_4c08501fb738" formatted="false">"Tidak berfungsi"</string>
     <string name="l_4c1accf2c5bd" formatted="false">"Pulse mengangkat ini: %s\n\nCeritakan lebih lanjut."</string>
     <string name="l_4c21f75bc670" formatted="false">"Tidak dapat membuat bot: %s"</string>
     <string name="l_4c4a2e80cc87" formatted="false">"Penafian"</string>
@@ -956,6 +959,7 @@
     <string name="l_54838c6603f5" formatted="false">"Pasangkan komputer"</string>
     <string name="l_54908ce9e498" formatted="false">"Mencari informasi"</string>
     <string name="l_54a2cf5e634d" formatted="false">"Browser"</string>
+    <string name="l_54aac2332451" formatted="false">"Hermes Cloud tidak lagi mencantumkan agen ini di alamat ini. Masuk lagi dari Hermes Cloud."</string>
     <string name="l_54ac8eb3adf4" formatted="false">"Atur Ulang Tab"</string>
     <string name="l_54b50c708cc3" formatted="false">"Conduit bertanya sekali untuk setiap penyedia. Anda dapat menariknya kembali di Pengaturan &gt; Suara."</string>
     <string name="l_54c45c033f5e" formatted="false">"Memblokir"</string>
@@ -1028,6 +1032,7 @@
     <string name="l_5bb7829901d4" formatted="false">"Bot saya"</string>
     <string name="l_5bbd3488aab7" formatted="false">"Lanjutkan membacakan respons"</string>
     <string name="l_5bbe3ddff5d1" formatted="false">"Di balik layar"</string>
+    <string name="l_5bc1ee989c48" formatted="false">"Agen ini belum punya dasbor untuk dibuka."</string>
     <string name="l_5bcd602254f3" formatted="false">"Transkrip"</string>
     <string name="l_5be826730984" formatted="false">"Ucapkan “telepon saya kalau sudah selesai” saat panggilan langsung, atau minta Hermes menelepon Anda di obrolan. Hermes menelepon tentang pekerjaan itu setelah panggilan berakhir; jika selesai saat Anda masih berbicara, Anda akan mendengarnya di panggilan."</string>
     <string name="l_5c0ca97a7250" formatted="false">"Token saat delegasi memadatkan konteksnya, 16000 atau lebih. 0 mengikuti pengaturan utama."</string>
@@ -1241,7 +1246,9 @@
     <string name="l_701c483f813c" formatted="false">"Kisi"</string>
     <string name="l_7044c3104095" formatted="false">"Bunyikan"</string>
     <string name="l_7046ff705b7b" formatted="false">"Hanya bot yang mendaftarkannya, dan kamu."</string>
+    <string name="l_70552d358b2e" formatted="false">"Akun Hermes Cloud Anda tidak dapat lagi menjangkau agen ini."</string>
     <string name="l_707268248b24" formatted="false">"Conduit mengelola header ini sendiri, jadi tidak dapat diatur di sini."</string>
+    <string name="l_7085878ae3db" formatted="false">"Akun ini belum punya agen di Hermes Cloud. Buat satu di Nous Portal, lalu periksa lagi."</string>
     <string name="l_708d37e62c27" formatted="false">"Saat diminta"</string>
     <string name="l_709a23220f2c" formatted="false">"Nama"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes tidak menerima permintaan ini. Memperbarui Hermes dan Conduit biasanya dapat mengatasinya."</string>
@@ -1440,6 +1447,7 @@
     <string name="l_834b52625b1e" formatted="false">"Opsi ini hanya untuk infrastruktur HTTPS yang sudah Anda kelola — Conduit tidak memandu Anda membuatnya."</string>
     <string name="l_834e52878428" formatted="false">"Yang Dikerjakan Sendiri"</string>
     <string name="l_838decec9174" formatted="false">"Bot kamu mendaftarkan yang mereka miliki, kelola, atau bisa dapatkan, agar yang lain tahu harus bertanya ke siapa. Direktori menyimpan judul, deskripsi singkat, dan lokasi, tidak pernah isinya, dan menemukan entri tidak memberi bot apa pun: ia tetap harus meminta ke bot yang memilikinya. Bot bisa membuat entrinya lebih privat; hanya kamu yang bisa membukanya, di sini atau di daftar milik bot."</string>
+    <string name="l_83a6fd7b7878" formatted="false">"Silakan coba lagi."</string>
     <string name="l_83a829e03200" formatted="false">"Percaya diri"</string>
     <string name="l_83e86e926459" formatted="false">"Hermes tidak menjalankan /%s untuk obrolan Conduit."</string>
     <string name="l_843e315bb42f" formatted="false">"Rapikan"</string>
@@ -1549,6 +1557,7 @@
     <string name="l_8dcfd206afe1" formatted="false">"Tidak dapat membaca %s."</string>
     <string name="l_8e1381665797" formatted="false">"Ada di kontak Anda"</string>
     <string name="l_8e3df45a49db" formatted="false">"Disalin"</string>
+    <string name="l_8e56712612f1" formatted="false">"Hermes Cloud mengirim jawaban yang tidak dapat dibaca Conduit."</string>
     <string name="l_8e7caff69917" formatted="false">"Pemberitahuan ditolak"</string>
     <string name="l_8e86ab1dddc1" formatted="false">"Hapus obrolan yang disimpan di perangkat ini?"</string>
     <string name="l_8e8d11635777" formatted="false">"Token sesi"</string>
@@ -1630,6 +1639,7 @@
     <string name="l_94e9278d73e1" formatted="false">"Kirim suara Anda ke %s?"</string>
     <string name="l_952f375412e8" formatted="false">"Mulai"</string>
     <string name="l_956bfe263fad" formatted="false">"Model yang digunakan Hermes untuk menjawab Anda dalam percakapan suara. Penalaran mati secara default agar balasan dimulai lebih cepat; pesan yang diketik tetap menggunakan model obrolan. Hermes Desktop juga menggunakan pengaturan ini."</string>
+    <string name="l_9585b9f4e363" formatted="false">"Dasbor Hermes Cloud dijangkau lewat HTTPS."</string>
     <string name="l_9586ee780fc2" formatted="false">"Perbarui plugin Conduit di host Hermes Anda untuk memakai Local Live."</string>
     <string name="l_95a1092eac6f" formatted="false">"Tampilkan Seluruh Layar"</string>
     <string name="l_95a50fffa4c0" formatted="false">"Kontinuitas"</string>
@@ -1772,6 +1782,7 @@
     <string name="l_a0fb821bdaf9" formatted="false">"Tujuan"</string>
     <string name="l_a0fe89f445e4" formatted="false">"PERLU INPUT"</string>
     <string name="l_a108153b5fe2" formatted="false">"Hujan lebat"</string>
+    <string name="l_a1127dfcfa90" formatted="false">"Masuk dengan Hermes Cloud…"</string>
     <string name="l_a1141eb96836" formatted="false">"Token"</string>
     <string name="l_a124947cbd2d" formatted="false">"Rendah"</string>
     <string name="l_a126722ec044" formatted="false">"Perlu perhatian"</string>
@@ -1853,6 +1864,7 @@
     <string name="l_a798882f1c31" formatted="false">"Terkunci"</string>
     <string name="l_a79d5c6b190f" formatted="false">"%s bilang sudah dipindah"</string>
     <string name="l_a7adf565f5d7" formatted="false">"Dikte memerlukan akses mikrofon. Anda dapat mengizinkannya di Pengaturan."</string>
+    <string name="l_a7d00ebeb963" formatted="false">"Hermes Cloud meminta Conduit menunggu %s dtk sebelum terhubung lagi."</string>
     <string name="l_a7e76fb964fd" formatted="false">"Tidak bisa terhubung"</string>
     <string name="l_a817d7eb8e0f" formatted="false">"Prompt"</string>
     <string name="l_a866cbd01a75_other" formatted="false">"%s alat nonaktif"</string>
@@ -1880,6 +1892,7 @@
     <string name="l_aab6042454d8" formatted="false">"Hermes menjawab dengan cara yang tidak dipahami versi Conduit ini. Perbarui Conduit lalu coba lagi."</string>
     <string name="l_aacc7f59e36f" formatted="false">"kalender Anda"</string>
     <string name="l_aad068b57785" formatted="false">"Akun dan akses"</string>
+    <string name="l_aad2499e0db6" formatted="false">"Masuk sekali dengan akun Nous Anda, lalu Conduit menampilkan agen yang dijalankan Hermes Cloud untuk Anda. Pilih satu untuk terhubung, tanpa mengetik alamat."</string>
     <string name="l_aae59f9dbbc0" formatted="false">"Kebugaran"</string>
     <string name="l_aafb854cab98" formatted="false">"Layar mati"</string>
     <string name="l_ab22b8aef18e" formatted="false">"Periksa dulu"</string>
@@ -1966,6 +1979,7 @@
     <string name="l_b1429a72540c" formatted="false">"Menjadwalkan"</string>
     <string name="l_b15a12fed329" formatted="false">"Heboh"</string>
     <string name="l_b162a974b97a" formatted="false">"Bot kamu yang lain tidak lagi menemukan “%1$s”. %2$s tetap menyimpannya; ia bisa mendaftarkannya lagi."</string>
+    <string name="l_b16c2da35dc3" formatted="false">"Hermes Cloud tidak dapat menjawab (HTTP %s). Coba lagi sebentar lagi."</string>
     <string name="l_b18b2ece95c7" formatted="false">"Grok Live menolak koneksi."</string>
     <string name="l_b1a1aebb7a5e" formatted="false">"Aplikasi yang bisa dipakai Hermes untuk Anda"</string>
     <string name="l_b1a5954a483f" formatted="false">"Tinggi"</string>
@@ -2136,6 +2150,7 @@
     <string name="l_c223610f64a6" formatted="false">"Kembali besok"</string>
     <string name="l_c229c05af729" formatted="false">"Kirim ke"</string>
     <string name="l_c233a73aa85f" formatted="false">"Ketik jawaban Anda…"</string>
+    <string name="l_c239259f1f8d" formatted="false">"Tidak dapat menjangkau Hermes Cloud. Periksa koneksi Anda lalu coba lagi."</string>
     <string name="l_c242e28b953c" formatted="false">"Persetujuan &amp; keamanan"</string>
     <string name="l_c27ab910edb6" formatted="false">"Tinjauan latar belakang"</string>
     <string name="l_c27e0a87b152" formatted="false">"Tidak dapat memeriksa pembaruan: %s"</string>
@@ -2155,8 +2170,10 @@
     <string name="l_c3eb2a20e4dd" formatted="false">"Layak diperiksa sebelum dipasang"</string>
     <string name="l_c40500652307" formatted="false">"Kode 2FA"</string>
     <string name="l_c41387a0ef2e" formatted="false">"Deskripsi papan"</string>
+    <string name="l_c425a37fdac5" formatted="false">"Agen Anda di Hermes Cloud."</string>
     <string name="l_c454869975a3" formatted="false">"Tidak Ada Proyek"</string>
     <string name="l_c4678e8bcc48_other" formatted="false">"%s akun"</string>
+    <string name="l_c46d4f5929b0" formatted="false">"Proses masuk dibatalkan."</string>
     <string name="l_c473fe4db801" formatted="false">"Buka pertanyaan Anda"</string>
     <string name="l_c4740e4ca28c" formatted="false">"Runtime"</string>
     <string name="l_c49402dc20c2" formatted="false">"Local Live tidak tersedia di server Hermes ini."</string>
@@ -2430,6 +2447,7 @@
     <string name="l_dbbacb674398" formatted="false">"HTTPS &amp; sertifikat"</string>
     <string name="l_dbd02580d357" formatted="false">"Tidak ada kabar tentang “%s”"</string>
     <string name="l_dbd727e75a44" formatted="false">"Anda menonaktifkan jenis ini"</string>
+    <string name="l_dbf2d296275f" formatted="false">"Agen Anda di Hermes Cloud, di %s."</string>
     <string name="l_dbf90e3cb4a6" formatted="false">"Situs (opsional)"</string>
     <string name="l_dc3431be059f" formatted="false">"Salin Jalur"</string>
     <string name="l_dc353487021a" formatted="false">"Mendengarkan"</string>
@@ -2487,6 +2505,7 @@
     <string name="l_e140d0ced246" formatted="false">"Hanya tempat"</string>
     <string name="l_e1746f2c11b3" formatted="false">"Edit tempat"</string>
     <string name="l_e175a5f059e5" formatted="false">"Domain HTTPS yang ada"</string>
+    <string name="l_e185048ce3c0" formatted="false">"Periksa lagi"</string>
     <string name="l_e1b5511cedc4" formatted="false">"Alamat dasbor saat ini"</string>
     <string name="l_e1be6e3cda87" formatted="false">"Baru saja disampaikan, dan belum ada yang berubah sejak itu"</string>
     <string name="l_e1bf80114125" formatted="false">"Melupakan semua yang dipelajari sebelum ini"</string>
@@ -2572,6 +2591,7 @@
     <string name="l_e927dd52152a" formatted="false">"Hapus tujuan ini?"</string>
     <string name="l_e94f0d1113d9" formatted="false">"Tidak dapat memperbarui skill: %s"</string>
     <string name="l_e963907dac5c" formatted="false">"Hapus"</string>
+    <string name="l_e970ec81b2e9" formatted="false">"Masuk dengan Nous Portal"</string>
     <string name="l_e98ddd86fdb5" formatted="false">"Hapus item ini?"</string>
     <string name="l_e9a16f4855b7" formatted="false">"Perubahan lainnya tidak ditampilkan."</string>
     <string name="l_e9a1d30b9406" formatted="false">"Ditunda sampai minggu depan. Kartu ini kembali sebagai baru saat itu."</string>
@@ -2763,6 +2783,7 @@
     <string name="l_fad0554cb2ea" formatted="false">"Worktree"</string>
     <string name="l_fae60b308a6d" formatted="false">"Langganan Nous"</string>
     <string name="l_fb06270f7c21" formatted="false">"Halaman"</string>
+    <string name="l_fb1974c67a62" formatted="false">"Tidur, bangun saat Anda membukanya"</string>
     <string name="l_fb28ea16c3e3" formatted="false">"Tidak Ada Pekerjaan Terjadwal"</string>
     <string name="l_fb710f5e7493" formatted="false">"Bahas"</string>
     <string name="l_fb729055b3fe" formatted="false">"Skill &amp; alat"</string>
@@ -2773,6 +2794,7 @@
     <string name="l_fb9bb960fff9" formatted="false">"Jalur di sisi server untuk ruang kerja baru."</string>
     <string name="l_fbc0a850a536" formatted="false">"Pulse mengingatkan saya: %1$s\n\nIni muncul saat mengerjakan tugas Kanban %2$s. Periksa tugasnya di papan, dan jika macet, jalankan lagi."</string>
     <string name="l_fbce89d2cd26" formatted="false">"Tidak dapat menghapus tugas terjadwal: %s"</string>
+    <string name="l_fbde7988217f" formatted="false">"Keluar dari Hermes Cloud"</string>
     <string name="l_fbe30497e29c" formatted="false">"Minta Hermes membuat pelacak, daftar periksa, atau kalkulator, dan Hermes dapat menerbitkannya di sini."</string>
     <string name="l_fbe3c91cce47_other" formatted="false">"Setelah %s notifikasi yang Anda biarkan"</string>
     <string name="l_fbff21361afe" formatted="false">"Juga: %s"</string>

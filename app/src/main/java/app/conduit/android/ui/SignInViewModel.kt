@@ -17,6 +17,8 @@ import app.conduit.android.net.CustomHeaderStore
 import app.conduit.android.net.DashboardProviderCheck
 import app.conduit.android.net.DashboardSignInDecision
 import app.conduit.android.net.DashboardUrl
+import app.conduit.android.net.HermesCloud
+import app.conduit.android.net.HermesCloudError
 import app.conduit.android.net.LegacySessionCookies
 import app.conduit.android.net.LoopbackCallbackServer
 import app.conduit.android.net.NativeOAuthFlow
@@ -97,6 +99,8 @@ data class SignInUiState(
     val browserLegacy: Boolean = false,
     /** Set while the browser is open: the authorize URL the UI launches (and only launches). */
     val browserAuthorizeUrl: String? = null,
+    /** A Hermes Cloud agent's grant is being asked for, in place of the browser. */
+    val cloudSigningIn: Boolean = false,
     /** The Browser step is the Cloudflare-edge WebView sign-in (#124), not Hermes' native browser. */
     val browserEdge: Boolean = false,
     /** Set while the edge WebView sheet is open: the dashboard URL it loads. */
@@ -142,11 +146,14 @@ class SignInViewModel(
      * exactly as it was. Only a completed sign-in replaces it.
      */
     private val startEmptyForNewDashboard: Boolean = false,
+    private val cloud: HermesCloud = HermesCloud.shared,
 ) : ViewModel() {
 
     // iOS starts the switch on when the phone has Face ID / Touch ID.
     private val _state = MutableStateFlow(SignInUiState(useBiometrics = biometricsAvailable))
     val state: StateFlow<SignInUiState> = _state.asStateFlow()
+
+    val hermesCloud = HermesCloudSheetModel(cloud, viewModelScope)
 
     /** The connect action withheld behind the public-http confirmation (issue #104). */
     private var pendingInsecureAction: (() -> Unit)? = null
@@ -337,7 +344,7 @@ class SignInViewModel(
                                 }
                             }
                         }
-                        is DashboardSignInDecision.Browser -> _state.update {
+                        is DashboardSignInDecision.Browser -> if (!connectWithCloudIfListed(baseUrl, s)) _state.update {
                             it.copy(
                                 step = SignInStep.Browser, busy = false,
                                 browserProvider = decision.provider, browserLegacy = false,
@@ -431,7 +438,7 @@ class SignInViewModel(
                                 browserLegacy = false, browserEdge = false, edgeBrowserUrl = null,
                             )
                         }
-                        is DashboardSignInDecision.Browser -> _state.update {
+                        is DashboardSignInDecision.Browser -> if (!connectWithCloudIfListed(baseUrl, s)) _state.update {
                             it.copy(
                                 step = SignInStep.Browser, busy = false,
                                 browserProvider = decision.provider, browserLegacy = false,
@@ -553,6 +560,10 @@ class SignInViewModel(
         browserJob = viewModelScope.launch {
             applyCloudflareAccess(baseUrl, s.cfClientId, s.cfClientSecret)
             try {
+                // This attempt's own, so leaving during a Hermes Cloud grant ends it quietly.
+                browserCancelled = false
+                browserCallbackReceived = false
+                if (connectWithCloudIfListed(baseUrl, s)) return@launch
                 if (s.browserOffer) {
                     if (!authSource.supportsNativeOAuth(baseUrl)) {
                         startLegacyBrowserSignIn(baseUrl, s)
@@ -649,6 +660,25 @@ class SignInViewModel(
                 browserServer = null
             }
         }
+    }
+
+    /**
+     * An address Hermes Cloud lists signs in with the portal's grant for that
+     * agent, with no browser (iOS `NativeOAuthSignInSheet`). False leaves the
+     * dashboard's own sign-in.
+     */
+    private suspend fun connectWithCloudIfListed(baseUrl: String, s: SignInUiState): Boolean {
+        val agent = cloud.agentListed(baseUrl) ?: return false
+        _state.update { it.copy(busy = true, error = null, cloudSigningIn = true) }
+        try {
+            connect(baseUrl, cloud.agentGrant(agent, baseUrl), s.cfClientId, s.cfClientSecret)
+        } catch (e: HermesCloudError) {
+            restoreCloudflareAccess()
+            _state.update { it.copy(busy = false, error = e.message.takeUnless { e == HermesCloudError.Cancelled }) }
+        } finally {
+            _state.update { it.copy(cloudSigningIn = false) }
+        }
+        return true
     }
 
     /**
