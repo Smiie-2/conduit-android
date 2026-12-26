@@ -21,6 +21,7 @@ or crash-reporting service.
   handles data is outside this app's control. Addresses starting with `https://`
   are encrypted in transit; the app also allows `http://` for private networks
   and warns you when an `http://` address is not on a private network.
+- **Hermes Cloud (only if you use it).** **Hermes Cloud** on the sign-in screen signs you in to the Nous portal (`portal.nousresearch.com`, run by Nous Research, not by this app's developer) as Hermes Desktop, the name its consent page shows. The portal sees your IP address, lists the agents on your account and issues the grants that sign you in to them, under Nous' terms and privacy policy. Its tokens are stored encrypted on this phone, left out of backups, sent only to the portal and deleted when you choose **Sign out of Hermes Cloud**. Signing out of a dashboard alone keeps them. Conduit never contacts the portal if you don't use Hermes Cloud.
 - **Voice settings Hermes can change.** If your server's Conduit plugin supports it, the app sends the current values of the settings listed under Let Hermes change settings in [FEATURES.md](FEATURES.md), with your phone's model name, so Hermes can explain and change them.
 - **Models and providers.** Anything you send is passed on by your Hermes server to the model providers it is configured to use, under their policies. Live voice calls are the exception, see below.
 - **Speech.** Dictation uses your phone's own speech recognition service (which

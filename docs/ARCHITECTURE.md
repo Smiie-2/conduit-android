@@ -14,7 +14,7 @@ build and tooling, and [`relay/README.md`](../relay/README.md) for the push rela
 | app entry (`app.conduit.android`) | Process wiring; single-activity Compose host | `ConduitApp.kt`, `MainActivity.kt` |
 | `data/` | Dashboard client, chat state, stores, feature APIs | `Connection.kt`, `ChatReducer.kt`, `ChatCache.kt`, `LocalChatNoteStore.kt`, `DiagLog.kt`, `DashboardRegistry.kt`, `CredentialStore.kt`, `AppLock.kt` |
 | `proto/` | Hermes wire JSON → models (parsers; `Parse.kt` imports `data.*`) | `Parse.kt`, `StreamEvent.kt`, `Cards.kt`, `Cards*` (`BoardCards.kt`, `ComposedCards.kt`, `DiffCards.kt`, `InfoCards.kt`, `MediaCards.kt`, `ReviewCards.kt`) |
-| `net/` | HTTP, WebSocket RPC, sign-in, Cloudflare Access, extra proxy headers | `DashboardHttp.kt`, `RpcSocket.kt`, `DashboardAuth.kt`, `DashboardSignIn.kt`, `NativeOAuth.kt`, `CloudflareAccess.kt`, `CloudflareEdge.kt`, `CustomHeaders.kt` |
+| `net/` | HTTP, WebSocket RPC, sign-in, Cloudflare Access, extra proxy headers | `DashboardHttp.kt`, `RpcSocket.kt`, `DashboardAuth.kt`, `DashboardSignIn.kt`, `NativeOAuth.kt`, `HermesCloud.kt`, `CloudflareAccess.kt`, `CloudflareEdge.kt`, `CustomHeaders.kt` |
 | `push/` | Pairing, 3 push transports, notifications, E2E | `PushTransport.kt`, `PushNotifier.kt`, `NotificationE2E.kt`, `RelayClient.kt`, `TokenProof.kt` |
 | `voice/` | Classic voice loop, dictation, read-aloud, wake phrase, live transcription | `VoiceMode.kt`, `VoiceConversation.kt`, `HermesLiveTranscription.kt` |
 | `voice/live/` | Streaming live-voice provider wires | `GeminiLiveProtocol.kt`, `QwenLiveProtocol.kt`, `GrokLiveProtocol.kt`, `LocalLiveProtocol.kt` |
@@ -299,6 +299,12 @@ Combine Dashboards (`data/CombinedDashboards.kt`) keeps up to three more beside 
   `CloudflareAccessInterceptor` (wired in `ConduitApp`, credentials in `CloudflareAccessHolder`) adds the per-origin service token
   and/or harvested `CF_Authorization` cookie (`net/CloudflareEdge.kt`) to both REST and the socket upgrade. Credentials stay
   encrypted on-device; a saved sign-in may require the biometric lock (`data/AppLock.kt`).
+- **Hermes Cloud** (`net/HermesCloud.kt`, iOS `HermesCloudPortal`) signs in to the Nous portal as the public client
+  `hermes-desktop` (loopback + PKCE, scopes `agents:read agents:connect`), lists agents at `GET /api/agents`, and mints an agent's
+  bearer by token exchange (audience `agent:<id>`), only for an address the portal listed for that agent within five minutes.
+  That bearer is an ordinary `AuthMode.Bearer` with `cloudAgent` set and no refresh token: `DashboardAuth.freshBearer` exchanges
+  again instead of calling `/auth/native/refresh`. Portal tokens live in the encrypted file `conduit_cloud`, are sent to the
+  portal only (its own OkHttp client, no redirects) and are never logged. The sheet is `ui/HermesCloudSheet.kt`.
 - **Extra headers** for any other reverse proxy live in `CustomHeaderStore` (`net/CustomHeaders.kt`): by exact HTTPS origin, in the
   encrypted file `conduit_headers`, kept on Sign Out and dropped by `DashboardRegistry.onDashboardRemoved` unless another saved dashboard
   has the same origin. The screens open that file off the main thread (`savedExtraHeaders`); a request that comes first opens it

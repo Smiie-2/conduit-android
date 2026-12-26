@@ -97,6 +97,24 @@ stored for loopback sign-ins. Over a public `http://` address, Conduit warns
 before anything connects (including the initial probe) until you confirm the
 unencrypted connection.
 
+### Hermes Cloud
+
+**Hermes Cloud** on the address step signs you in once to the Nous portal and
+lists the agents Hermes Cloud runs for your account, so there is no address to
+type. Conduit has no client id of its own at the portal: it signs in as
+Hermes Desktop's, as iOS does, so **the consent page names Hermes Desktop**.
+This has not been run against the real portal.
+
+The sheet opens your system browser (PKCE, a one-off `127.0.0.1` listener),
+then shows each agent with its state (asleep, not working, no dashboard yet).
+Picking one connects to its address. While you are signed in to Hermes Cloud,
+an address the portal lists for you, picked or typed, signs in without a
+browser where it would otherwise have offered one: the portal mints a grant for
+that one agent, and Conduit asks again when it runs out. A sleeping agent gets a
+minute to wake for its first ticket. **Sign out of Hermes Cloud** forgets the
+portal sign-in on this phone; agents already connected keep their grant until it
+runs out, and then ask you to sign in again. Other addresses sign in as above.
+
 ### HTTPS and certificates
 
 Conduit connects to an `https://` dashboard only when Android trusts its
