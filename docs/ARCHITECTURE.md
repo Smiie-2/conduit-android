@@ -419,6 +419,12 @@ clarify, private-input, and `phone.changes` waiting alerts still wake the phone)
 dashboard and owner guards) so incoming pushes never interrupt the surface currently on screen. `ChatOnScreenSync` layers the
 same overlay claim over the base host hold, queues every superseded claim for sequential `hold_s = 0` release before renewing the next hold, and restores or releases the base hold when the overlay clears.
 
+**Clearing across devices:** `ChatOnScreenSync` reports each chat or group room opened on the active dashboard
+(`POST .../conduit_push/notifications/clear`, all transports). `DirectHostPushWatcher` alone receives: before each
+profile's alerts it reads `GET .../notifications/clears?after=<seq>`, keeping the `seq` with its other cursors (a lower
+`seq` from the host drops the cursor, so the next sweep starts over at the newest), and `NotificationTracker.takeForClear`
+removes what the entry names within that profile and dashboard. Both routes read `?profile=` only, never `conduit_profile`.
+
 **Ongoing turn-progress notifications:** `LiveTurnController` (`push/LiveTurnController.kt`) paired with the pure JVM reducer,
 17-category tool classifier, 2-second urgent-bypass throttle, and two-strike `session.active_list` absence reconciler
 (`push/LiveTurnProgress.kt`) drives ongoing notifications on the dedicated low-importance `turn_progress` channel

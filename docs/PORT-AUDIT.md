@@ -6,6 +6,7 @@ This revision updates the 2026-12-09 audit (master `466893f`); it does not super
 
 | Area | What shipped | Evidence in code |
 |---|---|---|
+| Clearing notifications across devices (partial) | Opening a chat or group room reports it read on every transport, and Direct Connection removes what another device read or answered, per the host's clear log (`conduit_push` 0.313.0+). Receiving over FCM and UnifiedPush is still missing, below. | `push/ChatOnScreenSync.kt`; `push/DirectHostPushWatcher.kt` (`pollClears`); `push/NotificationTracker.kt` (`takeForClear`) |
 | Message menu: Branch, Retry, Pin reply | Wired to real handlers at the `ChatScreen` call site. The `comingSoon()` defaults in `MessageActions.kt` are fallbacks only. | `ui/ChatScreen.kt:1411-1415` (`viewModel::branch`, `viewModel::retry`, Pin reply toggles `PinnedReplies`); fallbacks at `ui/MessageActions.kt:252-257` |
 | Calls: Telecom `ConnectionService` | Self-managed `ConnectionService`, not just a notification, for **incoming** calls. Manifest declares `android.telecom.ConnectionService`. Outgoing Telecom calls are not placed: `onCreateOutgoingConnection` returns `null`, so the service is incoming-only. | `calls/ConduitConnectionService.kt:30` (incoming) and `:50-53` (`onCreateOutgoingConnection` returns `null`); `AndroidManifest.xml:249-253` |
 | Voice: Local Live | `VoiceMode.LocalLive` is ported (Hermes-turns mode). Caveat: Local Live agent mode (Live > Local) is still not ported. | `voice/VoiceMode.kt:23` and `:7-9`; `voice/live/LocalLive*.kt` |
@@ -82,6 +83,11 @@ This revision updates the 2026-12-09 audit (master `466893f`); it does not super
 **Bots**
 
 - **Bring to Life and generated pictures.** Neither is built, as `BotEditorScreen`'s comment says. GIF and video pictures are (`data/AnimatedPicture.kt`, `ui/MovingPicture.kt`), without trimming or choosing the clip's part.
+
+**Notifications**
+
+- **Clears over FCM and UnifiedPush.** Such a phone sends what it read but never receives another device's clear. The plugin sends the `notifications.clear` push only through a relay that lists `notifications-clear`, and this repo's `relay/` neither lists it nor accepts the event. Upstream relay 0.35+ does, but has no FCM or UnifiedPush sender. This needs a `relay/` port plus handling the data message in the app.
+- **Clear extras.** Not ported: removing approval and question notifications no longer in the Needs-you list after a successful read (`reconcileWaitingNotifications`, which also catches waits that ended with no clear); read reports and clears for another combined dashboard shown in place. Not in iOS either: an FCM or UnifiedPush phone reading the clear log when it comes to the foreground. On purpose, a clear only matches notifications of the profile whose log holds it, where iOS ignores the profile, so a room read under another profile than the reply's leaves that reply up.
 
 **Appearance**
 

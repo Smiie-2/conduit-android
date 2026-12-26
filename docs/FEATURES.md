@@ -739,6 +739,13 @@ questions remain separate so inline actions stay intact). Opening Conduit does
 not sweep earlier notifications already in the shade; those are dismissed only
 when you view or act on the specific thread they belong to:
 
+- **Across devices** (needs `conduit_push` 0.313.0 or newer): opening a chat or
+  group room tells the host it is read, whatever delivers your notifications, so
+  other devices can drop its finished-reply notifications. With **Direct
+  Connection** this phone also removes replies read elsewhere, and approvals and
+  questions answered elsewhere, at its next check: about 20 seconds while Conduit
+  is open, up to 5 minutes in the background, and longer while the phone dozes.
+  With FCM or UnifiedPush it sends what you read but does not yet receive it.
 - **Chats and missed calls:** opening a chat (or marking it Done) clears its
   delivered reply, failure, and missed-call notifications for that chat while
   leaving pending approvals and questions active until answered. Archiving or
