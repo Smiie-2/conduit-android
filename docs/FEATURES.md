@@ -926,6 +926,15 @@ approvals, clarify cards, attachments, quote/react/copy, branch/retry/pin,
 and the context meter) is covered in the [README](../README.md) feature list
 and the [wire-protocol notes](protocol/plan2.md).
 
+**Side question** (`/btw`) and **Background** (`/background`, `/bg`), typed or
+picked by touch and hold on the action button, run beside the chat without
+stopping its turn. A note says the work started, and the answer arrives later as
+a `[btw …]` or `[bg …]` note on the chat that asked, also when another chat is
+on screen. The notes are kept on this phone and can be removed. An answer sent
+while the phone is disconnected may be lost, as on iOS. Neither choice is
+offered while attachments are staged. A Hermes without these calls runs the
+command as before.
+
 ### Tasks: Kanban boards and scheduled jobs
 
 The **Tasks** tab is split into **Kanban** and **Scheduled Jobs**.
