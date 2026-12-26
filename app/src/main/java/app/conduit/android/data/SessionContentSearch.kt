@@ -97,7 +97,9 @@ object SessionContentSearch {
             var at = folded.indexOf(word)
             while (at >= 0) {
                 val after = at + word.length
-                for (i in from[at] until (from.getOrNull(after) ?: line.length)) match[i] = true
+                // A match can end inside a character that folds to several (Hangul).
+                val end = maxOf(from[after - 1] + 1, from.getOrNull(after) ?: line.length)
+                for (i in from[at] until end) match[i] = true
                 at = folded.indexOf(word, after)
             }
         }
@@ -153,13 +155,17 @@ object SessionContentSearch {
         allowed: List<SessionSummary>? = null,
         hiddenIds: Set<String> = emptySet(),
     ): List<ContentRow> {
+        // The screen calls this on every redraw, mostly with no search.
+        if (hits.isEmpty()) return emptyList()
+        val byId = HashMap<String, SessionSummary>()
+        known.forEach { session -> session.pinIds.forEach { byId.putIfAbsent(it, session) } }
         val listedIds = listed.flatMapTo(HashSet()) { it.pinIds }
         val allowedIds = allowed?.flatMapTo(HashSet()) { it.pinIds }
         return hits.mapNotNull { hit ->
             val ids = listOfNotNull(hit.sessionId, hit.lineageRootId)
             if (ids.any { it in listedIds || it in hiddenIds }) return@mapNotNull null
             if (allowedIds != null && ids.none { it in allowedIds }) return@mapNotNull null
-            val session = ids.firstNotNullOfOrNull { id -> known.firstOrNull { id in it.pinIds } }
+            val session = ids.firstNotNullOfOrNull(byId::get)
             if (session == null && hit.archived) null else ContentRow(hit, session)
         }.distinctBy { it.openId }
     }

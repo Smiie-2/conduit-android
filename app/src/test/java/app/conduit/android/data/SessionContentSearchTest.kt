@@ -103,6 +103,11 @@ class SessionContentSearchTest {
         assertEquals("nothing here", marked("nothing here"))
     }
 
+    /** A Hangul syllable is several characters under NFD, and a match can end inside one. */
+    @Test fun `a match ending inside a character marks all of it`() {
+        assertEquals("[하난] 둘", marked("하난 둘", "하나"))
+    }
+
     private fun hit(id: String, root: String? = null, title: String = "", archived: Boolean = false) =
         ContentHit(sessionId = id, lineageRootId = root, title = title, archived = archived)
 
