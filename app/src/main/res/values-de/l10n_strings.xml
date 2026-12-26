@@ -30,7 +30,9 @@
     <string name="l_0231ebddd908" formatted="false">"Noch nichts gespeichert. Du musst nichts hinzufügen: Hermes fragt nach einem Login, wenn es zum ersten Mal eines braucht. Mit Hinzufügen kannst du eines vorab eintragen."</string>
     <string name="l_023726754e0b" formatted="false">"Mit deinem Sprachserver verbunden."</string>
     <string name="l_02375ffd52f6" formatted="false">"Der geplante Job konnte nicht ausgeführt werden: %s"</string>
+    <string name="l_0237fd338f9d" formatted="false">"Lade das neue Image und starte den Container dort neu, wo er läuft:"</string>
     <string name="l_0254237e0466" formatted="false">"Aktualisiere das Conduit-Plugin auf deinem Hermes-Host, um Ereignisse zu protokollieren. Dieses wurde auf dem Telefon behalten und wird nach dem Update gesendet."</string>
+    <string name="l_025fce0d8741" formatted="false">"Hermes konnte nicht aktualisiert werden"</string>
     <string name="l_027cc15a004b" formatted="false">"Dieser Gruppenchat konnte nicht geladen werden: %s"</string>
     <string name="l_029d918e8922" formatted="false">"Standard (%s)"</string>
     <string name="l_02ad59e77cd2" formatted="false">"Neues Profil"</string>
@@ -46,6 +48,7 @@
     <string name="l_039b9cf1cf85" formatted="false">"Prüfe oder bearbeite deine aktuelle Dashboard-Adresse, einschließlich Port und Pfad."</string>
     <string name="l_03b162c4a6c8" formatted="false">"Noch kein Ordner"</string>
     <string name="l_03bab4bc2331" formatted="false">"Erkannt, aber für Hermes ausgeschaltet."</string>
+    <string name="l_03bead1731ea" formatted="false">"Bitte die Person, die ihn erstellt hat, um einen neuen Build."</string>
     <string name="l_03de678513c5" formatted="false">"Hermes möchte eine Erinnerung entfernen"</string>
     <string name="l_03eb1a44337c" formatted="false">"Ordner hinzufügen"</string>
     <string name="l_03fc170ed693_one" formatted="false">"Pulse hat %s Dinge bemerkt"</string>
@@ -60,6 +63,7 @@
     <string name="l_04cb0c292504" formatted="false">"Bildschirm des Bots"</string>
     <string name="l_04e4cb1a9207" formatted="false">"%s hat eine Frage an dich."</string>
     <string name="l_04fcd2bfb790" formatted="false">"Auf Anfrage"</string>
+    <string name="l_050c843bf4f9" formatted="false">"Hermes auf deinem Host aktualisieren?"</string>
     <string name="l_054ef65d763c" formatted="false">"Nächster Lauf %s"</string>
     <string name="l_0556f9fadd7e" formatted="false">"Chat öffnen"</string>
     <string name="l_055fbd4270b8" formatted="false">"Gruppen-Router"</string>
@@ -161,6 +165,7 @@
     <string name="l_0df174301e42" formatted="false">"Langzeitkontext und Standards für delegierte Agenten."</string>
     <string name="l_0df1ffdba47a" formatted="false">"%s heraushalten"</string>
     <string name="l_0dfece71c0f1" formatted="false">"Werktags um %s"</string>
+    <string name="l_0e0a5518c5f8" formatted="false">"Gateway neu gestartet"</string>
     <string name="l_0e12c1f5e0ce" formatted="false">"Nichts passt zu „%s“."</string>
     <string name="l_0e1d7d68e2e4" formatted="false">"Kein freier Name für die Kopie von %s."</string>
     <string name="l_0e2140cbc363" formatted="false">"Zustellstatus und Einrichtung"</string>
@@ -281,6 +286,7 @@
     <string name="l_17a265f72ee1" formatted="false">"Verbindungsdaten bearbeiten"</string>
     <string name="l_17b2b838c5ce" formatted="false">"Neue Aufgabe"</string>
     <string name="l_17daa74b4ef9" formatted="false">"Surfer"</string>
+    <string name="l_17ef8fcc6ece" formatted="false">"Gateway neu starten"</string>
     <string name="l_1809d0e59e60" formatted="false">"Hermes führt einen Kurzbefehl aus"</string>
     <string name="l_181719727ef8" formatted="false">"Nur, wofür es sich lohnt, dich zu unterbrechen: eine Erinnerung am Tag, Versprechen seltener geprüft."</string>
     <string name="l_184832af6242" formatted="false">"Nicht für die Vorausschau ausgewählt"</string>
@@ -339,6 +345,7 @@
     <string name="l_1bf626046cde" formatted="false">"Verfügbar (%s)"</string>
     <string name="l_1c1ac13ed072" formatted="false">"Keine Probleme gefunden"</string>
     <string name="l_1c5b768c8e72" formatted="false">"Minimieren"</string>
+    <string name="l_1c6953c91c67" formatted="false">"Updates konnten nicht geprüft werden"</string>
     <string name="l_1ca43e582605" formatted="false">"Gestiegen von %s, besser"</string>
     <string name="l_1cc7820a08e2" formatted="false">"Kreis"</string>
     <string name="l_1ccb649bbad1" formatted="false">"Sitzungen erscheinen hier, sobald sie erstellt wurden."</string>
@@ -428,6 +435,7 @@
     <string name="l_24ba548bd546" formatted="false">"Hermes möchte einen Wecker stellen"</string>
     <string name="l_24e60d9e7c31" formatted="false">"Hermes Tailscale Serve konfigurieren lassen"</string>
     <string name="l_24f096b221f9" formatted="false">"Eingabe"</string>
+    <string name="l_24f539d347bf" formatted="false">"„Hermes aktualisieren“ führt hermes update auf deinem Host aus. Hermes startet mit der neuen Version neu, und Conduit verbindet sich wieder, sobald er zurück ist."</string>
     <string name="l_252c2cefded7" formatted="false">"Angeheftete Chats neu anordnen"</string>
     <string name="l_25793d61860f" formatted="false">"Hermes kann anfragen, Ereignisse hinzuzufügen, aber deinen Kalender nicht lesen."</string>
     <string name="l_25911d48e023" formatted="false">"Mehr anzeigen"</string>
@@ -453,6 +461,7 @@
     <string name="l_27b42150e42a" formatted="false">"Wähle die Sprache der Benutzeroberfläche von Conduit. Spracheinstellungen für Sprachausgabe, Transkription und Anbieter sind davon nicht betroffen."</string>
     <string name="l_27bed13a88c6" formatted="false">"Signal"</string>
     <string name="l_280576578484" formatted="false">"Wieder mit Hermes verbunden."</string>
+    <string name="l_2817459eb07e" formatted="false">"Suche nach Updates…"</string>
     <string name="l_283aec408bab" formatted="false">"Starte ihn mit zwei Pipelines, damit er gleichzeitig zuhören und sprechen kann."</string>
     <string name="l_283fd3e5c97f" formatted="false">"Pulse-Karten allgemein"</string>
     <string name="l_28504de0ea9d" formatted="false">"Speichern &amp; anmelden"</string>
@@ -517,6 +526,7 @@
     <string name="l_2d287d6f2f17" formatted="false">"Angehängte Datei"</string>
     <string name="l_2d2cb022bc3d" formatted="false">"Geschwindigkeit"</string>
     <string name="l_2d6256b7f5eb" formatted="false">"Zurückgesetzt: %s"</string>
+    <string name="l_2d730fa7a6a8" formatted="false">"Hermes auf dem Host aktualisieren"</string>
     <string name="l_2d755ebbe647" formatted="false">"Nicht erkannt. Installiere das Befehlszeilentool von %s auf dem Hermes-Computer und melde dich dort an; Hermes erkennt es automatisch."</string>
     <string name="l_2d90be6eecb9" formatted="false">"Push-Relay-URL"</string>
     <string name="l_2da600bf9404" formatted="false">"Version"</string>
@@ -676,6 +686,7 @@
     <string name="l_3acfb188fd91" formatted="false">"Hilfsmodell konnte nicht gespeichert werden: %s"</string>
     <string name="l_3ad0e3698278" formatted="false">"Erlauben"</string>
     <string name="l_3ae5e94459fb" formatted="false">"Chat war geöffnet"</string>
+    <string name="l_3ae6ee11a2d7" formatted="false">"Dieser Host ist neuer als die Version %s; das Update setzt ihn auf diese Version zurück."</string>
     <string name="l_3b10ee4850c0" formatted="false">"Die Datei wird von deinem Hermes-Host gelöscht. Das kann nicht rückgängig gemacht werden."</string>
     <string name="l_3b2eb5131055" formatted="false">"Jeden Tag"</string>
     <string name="l_3b3b27278273" formatted="false">"Beliebte Skills aus dem Hermes Index. Hermes prüft jeden Skill vor der Installation."</string>
@@ -853,6 +864,7 @@
     <string name="l_4b70ecba5015" formatted="false">"Passte zu keinem Kartentyp"</string>
     <string name="l_4b857b1dfe4d" formatted="false">"Systemstandard"</string>
     <string name="l_4b892fe0c040" formatted="false">"Verzeichnis"</string>
+    <string name="l_4b98159dd994" formatted="false">"Hermes %s ist verfügbar"</string>
     <string name="l_4bab2d8fe13f" formatted="false">"Mehr"</string>
     <string name="l_4bb69fc60139" formatted="false">"Im Hintergrund verbunden"</string>
     <string name="l_4bb80e0eb189" formatted="false">"Bildschirm öffnen"</string>
@@ -943,6 +955,7 @@
     <string name="l_520c377d0e07" formatted="false">"Freigabemodus anzeigen oder festlegen"</string>
     <string name="l_521e7c66da5f" formatted="false">"Deine Agenten haben den Raum verlassen"</string>
     <string name="l_522ebae4c402" formatted="false">"Einrichtung nötig"</string>
+    <string name="l_52352204f425" formatted="false">"Hermes ist auf dem neuesten Stand"</string>
     <string name="l_5245f5079f7a" formatted="false">"Absoluter Verzeichnispfad"</string>
     <string name="l_526dabdf22e6" formatted="false">"Ein kritischer Bericht benachrichtigt auch bei „Nur Kennzeichen“."</string>
     <string name="l_52758cb7b5af" formatted="false">"Local Live"</string>
@@ -969,6 +982,7 @@
     <string name="l_5435750de77f" formatted="false">"Dein Hermes sendet deine Antwort noch. Die Einladung zeigt sie, sobald das erledigt ist."</string>
     <string name="l_545b00b892ba" formatted="false">"Ausgeschaltet"</string>
     <string name="l_5468a0e9a1e6" formatted="false">"Arbeit ausführen"</string>
+    <string name="l_5473510de3b3" formatted="false">"Gateway wird gestoppt …"</string>
     <string name="l_547f0e9b3299" formatted="false">"Gespeicherte Kopie wird angezeigt"</string>
     <string name="l_547fc0571ef8" formatted="false">"Hermes gibt nie zurück, was es geheim hält, daher sind diese Felder leer. Lass ein Feld leer, um das Gespeicherte zu behalten."</string>
     <string name="l_54838c6603f5" formatted="false">"Computer koppeln"</string>
@@ -1018,6 +1032,7 @@
     <string name="l_5853af6a915c" formatted="false">"Die Vorausschau hat es übergangen"</string>
     <string name="l_5876266fb23f" formatted="false">"Hört mit"</string>
     <string name="l_5890962223b9" formatted="false">"Wohnung, Etage (optional)"</string>
+    <string name="l_58b6c6db7371" formatted="false">"Hermes wird aktualisiert…"</string>
     <string name="l_58bd096fdfee" formatted="false">"Nicht mehr aktiv"</string>
     <string name="l_58d7f4e6160c" formatted="false">"Tailscale ist auf dem Hermes-Rechner installiert."</string>
     <string name="l_58d888c08aa5" formatted="false">"Zufällig"</string>
@@ -1060,6 +1075,7 @@
     <string name="l_5ce2dbc9dd5c" formatted="false">"Benachrichtigung fehlgeschlagen"</string>
     <string name="l_5d12bd53552c" formatted="false">"Abspielen"</string>
     <string name="l_5d49d2c3f42f" formatted="false">"Änderungen von Hermes"</string>
+    <string name="l_5d6f81bb266f" formatted="false">"Das Update läuft vielleicht noch. Suche in ein paar Minuten erneut nach Updates."</string>
     <string name="l_5d7a8cb254d1" formatted="false">"Diese Animation ist zu groß. Versuche einen kürzeren oder einfacheren Clip."</string>
     <string name="l_5d7a94699a2a" formatted="false">"Dein Hermes-Server hat die Stimme %s statt %s verwendet."</string>
     <string name="l_5d7ee768bed5" formatted="false">"Dateien, die Hermes sendet oder schreibt, Seiten, die es zeichnet, Dateien, die du anhängst, und Links erscheinen hier."</string>
@@ -1124,6 +1140,7 @@
     <string name="l_6311d20ab69f" formatted="false">"Tailscale-Hostname / -Adresse"</string>
     <string name="l_6313c5a7a5ba" formatted="false">"Verwende dies, wenn du Hermes bereits über einen HTTPS-Hostnamen erreichst, den du verwaltest."</string>
     <string name="l_633018f5a717" formatted="false">"Projekt umbenennen"</string>
+    <string name="l_6336c28060e1" formatted="false">"Gateway konnte nicht neu gestartet werden"</string>
     <string name="l_635bf2cb801f" formatted="false">"Zurück zum Anruf"</string>
     <string name="l_636dcca964fb" formatted="false">"Was dahinterstand"</string>
     <string name="l_6395d82a9c63" formatted="false">"Codex-Komprimierung automatisch anheben"</string>
@@ -1188,6 +1205,7 @@
     <string name="l_699f6800d4fa" formatted="false">"Zugangsdaten bearbeiten"</string>
     <string name="l_69bbb6aa2742" formatted="false">"Conduit konnte das vom Kurzbefehl angeforderte Profil nicht öffnen, daher ist das Bildschirmfoto in diesem."</string>
     <string name="l_6a1cb9bc67a5" formatted="false">"Der Kurzbefehl wurde mit einem Fehler beendet: %s"</string>
+    <string name="l_6a3848ca902d" formatted="false">"Hermes wird gebeten, das Gateway neu zu starten …"</string>
     <string name="l_6a598ceaaabf" formatted="false">"Grenze %s"</string>
     <string name="l_6a6fee240369" formatted="false">"Die Antwort des Hosts konnte nicht gelesen werden. Aktualisiere das Conduit-Plugin und versuche es erneut."</string>
     <string name="l_6a72085653e4" formatted="false">"Alle"</string>
@@ -1296,6 +1314,7 @@
     <string name="l_73989d9c5926" formatted="false">"Läuft"</string>
     <string name="l_73aca48c9168" formatted="false">"Als ungelesen markieren"</string>
     <string name="l_73adb0275495" formatted="false">"Modell geändert"</string>
+    <string name="l_73b980d6cae2" formatted="false">"Das Gateway ist nicht gestartet"</string>
     <string name="l_73bd6f52c14e" formatted="false">"Hermes Einstellungen ändern lassen"</string>
     <string name="l_73ffe89c9642" formatted="false">"Aufgaben durchsuchen"</string>
     <string name="l_741721b878ea" formatted="false">"Fehlende Dateien zeigen"</string>
@@ -1418,6 +1437,7 @@
     <string name="l_802c4ae3355f" formatted="false">"Du sagtest: zu spät"</string>
     <string name="l_8031a0d2159c" formatted="false">"Wie %s"</string>
     <string name="l_80349ffc2382" formatted="false">"⚠️ Komprimierung fehlgeschlagen: %s"</string>
+    <string name="l_80546f17d128" formatted="false">"Hermes startet mit der neuen Version neu…"</string>
     <string name="l_80761b5c800c" formatted="false">"App-Informationen und Datenverarbeitung"</string>
     <string name="l_807baa9fd814" formatted="false">"Installiere es nur, wenn dieser Fingerabdruck mit dem übereinstimmt, den dein Server für dieses Zertifikat angibt. Jemand zwischen dir und dem Server könnte ein anderes vorlegen."</string>
     <string name="l_807d46226067" formatted="false">"Für Hermes verbinden"</string>
@@ -1471,6 +1491,7 @@
     <string name="l_847427f517e1" formatted="false">"Dein Job ist fehlgeschlagen."</string>
     <string name="l_847e1da190f4" formatted="false">"Hermes braucht deine Antwort. Öffne den Chat in Conduit."</string>
     <string name="l_84add5b29527" formatted="false">"E-Mail"</string>
+    <string name="l_84b61c4d7be5" formatted="false">"Aktualisiere Hermes oder führe hermes gateway restart auf dem Host aus."</string>
     <string name="l_84c29015de33" formatted="false">"Benutzername"</string>
     <string name="l_84c5e4d90b39" formatted="false">"Wird komprimiert …"</string>
     <string name="l_84ed58754c87" formatted="false">"Größer"</string>
@@ -1501,6 +1522,7 @@
     <string name="l_868c46689c39" formatted="false">"Dein Computer sollte dieselben vier Wörter zeigen. Wenn ja, wähle dort die Dashboards und klicke auf „Stimmen überein, senden“."</string>
     <string name="l_869044846d3e" formatted="false">"Das Teilen ist aus. Der Host war nicht erreichbar, daher löscht Conduit die Daten dort, sobald es sich das nächste Mal verbindet."</string>
     <string name="l_8696e4a6a355" formatted="false">"GIF oder Video auswählen"</string>
+    <string name="l_86e451ec733c" formatted="false">"Dieser Build erhält keine Updates"</string>
     <string name="l_87044d520094" formatted="false">"Datei vorhanden %s"</string>
     <string name="l_87291b2404ae" formatted="false">"Dieselben Chats, Bots und Anrufe auf deinem Windows-PC, Mac oder Linux-Computer, mit einem Arbeitsbereich zum Programmieren."</string>
     <string name="l_87417380dc65" formatted="false">"Installierte Skills neu einlesen"</string>
@@ -1542,6 +1564,7 @@
     <string name="l_8ad2b7db7a08" formatted="false">"Gerade nutzt ihn niemand. Zuletzt genutzt von %s, %s."</string>
     <string name="l_8b02f3de3906" formatted="false">"Nicht verbunden"</string>
     <string name="l_8b2fcbe2fd94" formatted="false">"%s beantwortet und erledigt Schnelles im Bot-Chat. Alles, was länger dauert, läuft im Hintergrund, und du erfährst dort, wenn es fertig ist."</string>
+    <string name="l_8b52b84be799" formatted="false">"Führe hermes gateway status auf dem Host aus, um den Grund zu sehen."</string>
     <string name="l_8b748ee8da3a" formatted="false">"Ein Empfänger auf dem Hermes-Host nimmt die Berichte aller Feeds an. Nur der Besitzer des Hosts kann ihn ändern."</string>
     <string name="l_8b7bff3cc959" formatted="false">"Dein Kalender, deine Erinnerungen oder ein geplanter Job decken es ab"</string>
     <string name="l_8b9ac89dc0a1" formatted="false">"Wert einblenden"</string>
@@ -1570,6 +1593,7 @@
     <string name="l_8d6b34815ba4" formatted="false">"Anzeigename"</string>
     <string name="l_8d870702012a" formatted="false">"Hell"</string>
     <string name="l_8dbe80503c12" formatted="false">"Installierte Engine für das Kontextmanagement."</string>
+    <string name="l_8dc1cd7972b4" formatted="false">"„Neu verbinden“ verbindet nur Conduit neu. „Gateway neu starten“ startet das Gateway von Hermes auf deinem Host neu."</string>
     <string name="l_8dc208f8ebe8" formatted="false">"Plugin"</string>
     <string name="l_8dc3261b7747" formatted="false">"Beginnen mit"</string>
     <string name="l_8dcfd206afe1" formatted="false">"%s konnte nicht gelesen werden."</string>
@@ -1596,6 +1620,7 @@
     <string name="l_8fe4468cfeca" formatted="false">"⚠️ Alias-Ziel fehlgeschlagen: %s"</string>
     <string name="l_9001ac2d5ce1" formatted="false">"Conduit für den Computer holen"</string>
     <string name="l_90104a2d3d6c" formatted="false">"Hermes hat diese Antwort nicht erhalten."</string>
+    <string name="l_904a5bf271ce" formatted="false">"Ein Update ist verfügbar"</string>
     <string name="l_905cb326c779" formatted="false">"Du"</string>
     <string name="l_9062621a7a2a" formatted="false">"· fehlgeschlagen"</string>
     <string name="l_9069155fc32e" formatted="false">"Öffnet zuerst"</string>
@@ -1656,6 +1681,7 @@
     <string name="l_94ac9a58b609" formatted="false">"Umbenennen …"</string>
     <string name="l_94b582c544b7" formatted="false">"Was er tut (optional)"</string>
     <string name="l_94e9278d73e1" formatted="false">"Deine Stimme an %s senden?"</string>
+    <string name="l_94e9887845fa" formatted="false">"Updates kommen über den Container"</string>
     <string name="l_952f375412e8" formatted="false">"Starten"</string>
     <string name="l_956bfe263fad" formatted="false">"Das Modell, mit dem Hermes dir in einer Sprachunterhaltung antwortet. Reasoning ist standardmäßig aus, damit Antworten schneller beginnen; getippte Nachrichten behalten das Modell des Chats. Hermes Desktop nutzt diese Einstellung ebenfalls."</string>
     <string name="l_9586ee780fc2" formatted="false">"Aktualisiere das Conduit-Plugin auf deinem Hermes-Host, um Local Live zu nutzen."</string>
@@ -1674,6 +1700,7 @@
     <string name="l_96675163bff7" formatted="false">"Komprimierungsziel"</string>
     <string name="l_96aa3c949efc" formatted="false">"Wähle die Form von Bot- und Profilbildern und Gruppenchat-Symbolen. Bilder von Personen bleiben rund."</string>
     <string name="l_96ad53f13938" formatted="false">"Diktieren beenden"</string>
+    <string name="l_96be757864fc" formatted="false">"Hermes aktualisieren"</string>
     <string name="l_96d52dac6c3f" formatted="false">"Trotzdem zeigen"</string>
     <string name="l_96d9e027ee25" formatted="false">"Im Blick"</string>
     <string name="l_96e57917745f" formatted="false">"Du hast stattdessen eine Nachricht geschrieben, daher wartet Hermes nicht mehr auf diese Fragen."</string>
@@ -1754,6 +1781,7 @@
     <string name="l_9c918414710c" formatted="false">"Anheften"</string>
     <string name="l_9cab72d83726" formatted="false">"Erledigen"</string>
     <string name="l_9ccbd022505b" formatted="false">"Nur Text"</string>
+    <string name="l_9cd902c23207" formatted="false">"Aktualisiere den Container dort, wo er läuft, zum Beispiel mit Docker Compose:"</string>
     <string name="l_9ce147efb48b" formatted="false">"Alles erledigt"</string>
     <string name="l_9ce3bd4224c8" formatted="false">"OK"</string>
     <string name="l_9cf188d3a677" formatted="false">"Einklappen"</string>
@@ -1788,7 +1816,10 @@
     <string name="l_9ef937556efe" formatted="false">"Empfohlen"</string>
     <string name="l_9f0d69d17887" formatted="false">"Ratenbegrenzt"</string>
     <string name="l_9f2cdb4478ee" formatted="false">"Du bist gegangen"</string>
+    <string name="l_9f40fb17cc89" formatted="false">"Dieser Hermes kann nicht aus Conduit aktualisiert werden"</string>
     <string name="l_9f5cd8a2e880" formatted="false">"Erneut versuchen"</string>
+    <string name="l_9f8310bda74b" formatted="false">"Hermes startet seinen Gateway-Prozess neu. Messaging-Kanäle, laufende Sitzungen und alle Profile, die sich dieses Gateway teilen, verbinden sich wieder, sobald es zurück ist."</string>
+    <string name="l_9f836a50a31d" formatted="false">"Laufende Aufgaben werden abgeschlossen …"</string>
     <string name="l_9f8703c9c859" formatted="false">"Anrufe von Hermes"</string>
     <string name="l_9f95be10e354" formatted="false">"Sprachmodus"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s hat dich zu %s eingeladen"</string>
@@ -1842,6 +1873,7 @@
     <string name="l_a41dc240ef72" formatted="false">"Agenten des Gastgebers: %s"</string>
     <string name="l_a4af3b2ceab3" formatted="false">"Wie in Chats"</string>
     <string name="l_a4e29452eacd" formatted="false">"Nichts hat geklingelt: Etwas vor dem Push-Relay, etwa eine Firewall oder Sperrliste, hat deinen Hermes-Host abgewiesen."</string>
+    <string name="l_a4e3611ebfb7" formatted="false">"Hermes kann sich hier nicht selbst aktualisieren."</string>
     <string name="l_a4eb7cdda5cc" formatted="false">"Neuer Token …"</string>
     <string name="l_a5034a6be7d2" formatted="false">"Kombinierte Dashboards verbinden sich, wenn Conduit öffnet, bis zu vier gleichzeitig, und bleiben verbunden, während du ein anderes nutzt, sodass der Wechsel zwischen ihnen schnell geht. Eines, bei dem du dich anmelden musst, wartet, bis du es öffnest. Schalte zwei oder mehr ein."</string>
     <string name="l_a52c203d8fee" formatted="false">"Hermes möchte %s ändern"</string>
@@ -1905,6 +1937,7 @@
     <string name="l_aa0fa943e814" formatted="false">"Kein gekoppeltes Gerät"</string>
     <string name="l_aa1f58e3a845" formatted="false">"Zeitüberschreitung beim Hermes-Sprachstreaming."</string>
     <string name="l_aa635ccc5316" formatted="false">"Ein nativer Client für dein Hermes-Gateway, gemacht für Touch."</string>
+    <string name="l_aa7dba328e52" formatted="false">"Profile auf diesem Gateway: %s"</string>
     <string name="l_aa7efffd67c6" formatted="false">"Mittlere Wirkung"</string>
     <string name="l_aa8d2a2f1770" formatted="false">"Hermes kann Conduits Einstellungen erklären, aber nicht ändern."</string>
     <string name="l_aa9d2e30ab02" formatted="false">"Hermes darf mich anrufen"</string>
@@ -2069,6 +2102,7 @@
     <string name="l_b77044236620" formatted="false">"Ohne Nachfrage hinzufügen"</string>
     <string name="l_b77a751c451b" formatted="false">"Aktualisiere das Conduit-Plugin auf diesem Host, um die Tokens und Kosten dieses Chats zu sehen."</string>
     <string name="l_b77e3eeab7be" formatted="false">"Gemini Live ist auf diesem Hermes-Server nicht verfügbar: %s"</string>
+    <string name="l_b780c25722ea" formatted="false">"Hermes ist noch nicht zurück"</string>
     <string name="l_b791ea672338" formatted="false">"Hermes wartet auf deine Freigabe."</string>
     <string name="l_b7b01a856b23" formatted="false">"Hat es"</string>
     <string name="l_b7ba994b98a0" formatted="false">"Verwerfen"</string>
@@ -2200,6 +2234,7 @@
     <string name="l_c4a2ddf3b114" formatted="false">"Weitere Möglichkeiten zum Ausführen"</string>
     <string name="l_c4adf51afcf0" formatted="false">"Jeder Lauf wird als eigene Unterhaltung gespeichert. Chats zeigt sie unter dem Filter „Geplant“. Bitte Hermes, einen Zeitplan hinzuzufügen oder zu ändern."</string>
     <string name="l_c4ae720bc8ab" formatted="false">"Dein Sprachserver"</string>
+    <string name="l_c4c20bf07472" formatted="false">"Das Gateway ist noch nicht zurück"</string>
     <string name="l_c4d92aa09791" formatted="false">"Gespeichertes Passwort"</string>
     <string name="l_c4eec92ed178" formatted="false">"Hermes hat ein ungültiges Gemini-Live-Token zurückgegeben."</string>
     <string name="l_c50108d610fa" formatted="false">"Wähle eine Verbindungsmethode"</string>
@@ -2218,6 +2253,7 @@
     <string name="l_c660895c8e21" formatted="false">"Neueste Nachrichten, die von der Komprimierung unberührt bleiben."</string>
     <string name="l_c66969baf57c" formatted="false">"Dieses Dashboard bietet mehr als eine Anmeldemethode. Wähle eine auf dem Anmeldebildschirm oder gib Benutzername und Passwort ein, um sie jetzt zu testen."</string>
     <string name="l_c67dd20ee842" formatted="false">"Schlüssel"</string>
+    <string name="l_c684ef87f5a0" formatted="false">"Hermes aktualisiert"</string>
     <string name="l_c6947fa5e04a" formatted="false">"· wartet"</string>
     <string name="l_c6a1a680f671" formatted="false">"Wird gekoppelt …"</string>
     <string name="l_c6b084f600ab" formatted="false">"Noch keine Tools"</string>
@@ -2233,11 +2269,13 @@
     <string name="l_c795b3f05a62" formatted="false">"Deine Stimme geht an %s"</string>
     <string name="l_c7a1c21139c4" formatted="false">"Zitierte Antwort entfernen"</string>
     <string name="l_c7aa03284de8" formatted="false">"Aus: Die Phrase setzt den Chat fort, in dem du zuletzt warst, wie die Sprachtaste des Chats, und der Anruf weiß, was dort gesagt wurde. An: Jede Phrase beginnt eine neue Unterhaltung."</string>
+    <string name="l_c7bcd8fa0ff5" formatted="false">"Gateway neu starten?"</string>
     <string name="l_c7bfe0fac39b" formatted="false">"Dashboard entfernen"</string>
     <string name="l_c7d0e7e0e4dd" formatted="false">"Code-Review"</string>
     <string name="l_c7d5947644da" formatted="false">"Hat dich gefragt"</string>
     <string name="l_c7db893de17e" formatted="false">"Diktieren abbrechen"</string>
     <string name="l_c7dfb6f1d9c5" formatted="false">"Pausiert"</string>
+    <string name="l_c7e69dc4ab1c" formatted="false">"Führe hermes update auf dem Host aus."</string>
     <string name="l_c7f10b704994" formatted="false">"Manuell fragt vor jeder Aktion, die eine Freigabe braucht, Smart lässt Hermes jede Aktion bewerten und fragen, wenn sie riskant ist, und Aus läuft, ohne zu fragen. Gilt für jeden Chat in diesem Profil und lässt sich auch im Modell-Blatt ändern."</string>
     <string name="l_c7f73bb54d92" formatted="false">"Einstellungen"</string>
     <string name="l_c836979b73e0" formatted="false">"Nach 10 Sekunden"</string>
@@ -2266,6 +2304,7 @@
     <string name="l_ca3ce8f32f77" formatted="false">"Apps suchen"</string>
     <string name="l_ca4a7357765b" formatted="false">"Sprachmodus erfordert Aufmerksamkeit"</string>
     <string name="l_ca4de936f623" formatted="false">"Conduit prüft die Dashboard-Adresse und wie die Anmeldung funktioniert, und testet Benutzername und Passwort nur, wenn du sie eingegeben hast. Nichts wird gespeichert, und Conduit verbindet sich noch nicht – du bestätigst alles auf dem Bildschirm „Überprüfung“."</string>
+    <string name="l_ca7d809987f9" formatted="false">"Hermes lädt die neue Version und startet neu. Chats und Messaging-Kanäle pausieren, bis er zurück ist."</string>
     <string name="l_ca7dec8eec42" formatted="false">"Pulse hat etwas bemerkt"</string>
     <string name="l_ca8618d65111" formatted="false">"Verwende dies, wenn Conduit und der Hermes-Rechner im selben Heim- oder lokalen Netzwerk sind."</string>
     <string name="l_caa17a601878" formatted="false">"Pausiert: Der Host hat den Upload abgelehnt (%s)."</string>
@@ -2305,6 +2344,7 @@
     <string name="l_ce012b3973aa" formatted="false">"%s hat die Einladung zurückgenommen"</string>
     <string name="l_ce96f49e6ed9" formatted="false">"Hermes fügt eine Erinnerung hinzu"</string>
     <string name="l_ceacaaf529a3" formatted="false">"Von Hermes"</string>
+    <string name="l_cec22d3a6ab2" formatted="false">"Hermes auf %s aktualisiert"</string>
     <string name="l_cec9e3725077" formatted="false">"Das ist kein Conduit-Kopplungscode."</string>
     <string name="l_ced7d4a794fd" formatted="false">"Weiter bearbeiten"</string>
     <string name="l_cedb394bea65" formatted="false">"Deine Farbe wird bei Bedarf angepasst, damit Text im hellen und dunklen Modus lesbar bleibt."</string>
@@ -2485,6 +2525,7 @@
     <string name="l_dd8a4502f45d" formatted="false">"Wann „%s“-Karten dich benachrichtigen"</string>
     <string name="l_dda067c949cb" formatted="false">"Wenn du Hermes bittest, eine Einstellung zu ändern, zeigt Conduit die Änderung und wartet auf deine Zustimmung."</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Wie Diktat"</string>
+    <string name="l_dddef439abed" formatted="false">"Dieses Hermes kann sein Gateway nicht aus Conduit neu starten"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Ungültige Qwen Live-Zugangsdaten."</string>
     <string name="l_de1ac042ae63" formatted="false">"Frage bei Hermes nach…"</string>
     <string name="l_de2ab6b6f68d" formatted="false">"Nur „Braucht dich“"</string>
@@ -2619,6 +2660,7 @@
     <string name="l_e9b450d14bc2" formatted="false">"Fertig"</string>
     <string name="l_e9c45563358e" formatted="false">"Warnung"</string>
     <string name="l_e9f81751f28b" formatted="false">"Nicht gespeicherte Änderungen verwerfen?"</string>
+    <string name="l_e9f91f7a78a2" formatted="false">"Hermes wird um das Update gebeten…"</string>
     <string name="l_e9fad003b2ad" formatted="false">"Dashboard entfernen?"</string>
     <string name="l_ea05d7701157" formatted="false">"Blockiert durch"</string>
     <string name="l_ea23c7d5b2b6" formatted="false">"Hierher verschieben"</string>
@@ -2651,6 +2693,7 @@
     <string name="l_ec23f0156b28" formatted="false">"Aktionen für %s"</string>
     <string name="l_ec7012cc15db" formatted="false">"Bildschirm stoppen"</string>
     <string name="l_ec7b59833520" formatted="false">"Runde"</string>
+    <string name="l_ec805362eb9a" formatted="false">"Vielleicht schließt es noch laufende Aufgaben ab. Führe hermes gateway status auf dem Host aus, um nachzusehen."</string>
     <string name="l_ec9640d5a3fe" formatted="false">"Vorlesen der Antwort pausieren"</string>
     <string name="l_ecb26f46e394" formatted="false">"Dringend"</string>
     <string name="l_ecc98f669297" formatted="false">"Die Arbeitseinstellungen konnten nicht geladen werden."</string>
@@ -2690,6 +2733,7 @@
     <string name="l_ef80abdcc901" formatted="false">"Hermes darf %s nutzen"</string>
     <string name="l_ef8eb6f258b7" formatted="false">"Zu unwichtig, um es anzusprechen"</string>
     <string name="l_ef98a0943623" formatted="false">"Aus einem Watch-Anruf"</string>
+    <string name="l_ef9b0423da8c" formatted="false">"Gateway wird gestartet …"</string>
     <string name="l_efb27fe98e88" formatted="false">"Von %s koordinieren lassen"</string>
     <string name="l_efc007a393f6" formatted="false">"Sichern"</string>
     <string name="l_efd481acba05" formatted="false">"Alle übernehmen"</string>

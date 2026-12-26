@@ -116,7 +116,8 @@ object SettingsSearchIndexRegistry {
         }
         with(CONNECTION) {
             card(tr("Sign-in"), tr("Use biometrics"))
-            card(tr("Connection"), tr("Server"), tr("Status"), tr("Reconnect"))
+            card(tr("Connection"), tr("Server"), tr("Status"), tr("Reconnect"), tr("Restart Gateway"))
+            card(tr("Hermes"), tr("Version"), tr("Check for Updates"), tr("Update Hermes"))
             card(tr("Pair a Computer"))
             card(tr("Cloudflare Access"), tr("Cloudflare Client ID"), tr("Cloudflare Client Secret"))
             card(tr("Extra headers"), tr("Add headers"), tr("Edit headers"))

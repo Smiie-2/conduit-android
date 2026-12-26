@@ -370,7 +370,7 @@ private fun statusOf(state: SocketState): Pair<String, Color> = when (state) {
 
 /**
  * Settings > Connection: the server and live status, optional biometric lock toggle,
- * Reconnect, optional Cloudflare Access service token and extra proxy headers, and signing out of this dashboard.
+ * Reconnect, Restart Gateway, Update Hermes, optional Cloudflare Access service token and extra proxy headers, and signing out of this dashboard.
  */
 @Composable
 fun ConnectionSettingsScreen(
@@ -388,6 +388,8 @@ fun ConnectionSettingsScreen(
     onSaveCloudflareAccess: (clientId: String, clientSecret: String) -> Unit = { _, _ -> },
     onClearCloudflareAccess: () -> Unit = {},
     onPairComputer: () -> Unit = {},
+    /** Restart Gateway and the Hermes section; null hides both. */
+    maintenance: app.conduit.android.data.HostMaintenance? = null,
 ) {
     val (statusText, statusColor) = statusOf(socketState)
     var cfId by remember(cfClientId) { mutableStateOf(cfClientId) }
@@ -407,6 +409,7 @@ fun ConnectionSettingsScreen(
         anchorItemKeys = mapOf(
             tr("Sign-in") to "conn-biometrics",
             tr("Connection") to "conn-details",
+            tr("Hermes") to "conn-hermes",
             tr("Pair a Computer") to "conn-pair-computer",
             tr("Cloudflare Access") to "conn-cloudflare-access",
             tr("Extra headers") to "conn-extra-headers",
@@ -466,10 +469,14 @@ fun ConnectionSettingsScreen(
                             onClick = onReconnect,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Footnote(tr("Reconnect only reconnects Conduit."))
+                        if (maintenance != null) GatewayRestartControls(maintenance, server)
                     }
                 }
             }
+        }
+
+        if (maintenance != null && server.isNotBlank()) {
+            item(key = "conn-hermes") { HermesUpdateCard(maintenance, server) }
         }
 
         item(key = "conn-pair-computer") {

@@ -98,6 +98,9 @@ interface ConduitConnection {
     fun signOut()
     fun savedCredentials(): Credentials?
 
+    /** Settings > Connection's Restart Gateway and Update Hermes; null offers neither. */
+    val hostMaintenance: app.conduit.android.data.HostMaintenance? get() = null
+
     /** Settings > Connection > Cloudflare Access: saves the token without reconnecting (blank id clears it). */
     fun updateCloudflareAccess(clientId: String, clientSecret: String) {}
 
@@ -538,6 +541,7 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun switchProfile(c: Credentials) = inner.switchProfile(c)
     override fun signOut() = inner.signOut()
     override fun savedCredentials(): Credentials? = inner.savedCredentials()
+    override val hostMaintenance get() = inner.hostMaintenance
     override fun updateCloudflareAccess(clientId: String, clientSecret: String) =
         inner.updateCloudflareAccess(clientId, clientSecret)
     override fun clearCloudflareAccess() = inner.clearCloudflareAccess()

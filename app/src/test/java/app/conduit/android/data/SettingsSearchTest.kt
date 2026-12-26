@@ -152,6 +152,17 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun `Restart Gateway and Update Hermes are found on the Connection page`() {
+        val all = SettingsSearchEngine.cardResults(SettingsSearchIndexRegistry.cards(), mapOf(CONNECTION to "Connection"), SettingsSearchIndexRegistry.pageFallbacks())
+        for ((label, card) in listOf("Restart Gateway" to "Connection", "Update Hermes" to "Hermes")) {
+            val found = SettingsSearchEngine.search(all, label).first()
+            assertEquals(label, found.label)
+            assertEquals(CONNECTION, found.page)
+            assertEquals(card, found.anchors.first())
+        }
+    }
+
+    @Test
     fun `the assistant's floating bubble is found and opens at its card`() {
         val all = SettingsSearchEngine.cardResults(SettingsSearchIndexRegistry.cards(), mapOf(VOICE to "Voice"), SettingsSearchIndexRegistry.pageFallbacks())
         val bubble = SettingsSearchEngine.search(all, "bubble").first()

@@ -975,6 +975,7 @@ fun SessionsScreen(
                         onSaveCloudflareAccess = { id, secret -> viewModel.setCloudflareAccess(id, secret) },
                         onClearCloudflareAccess = { viewModel.clearCloudflareAccess() },
                         onPairComputer = onPairComputer,
+                        maintenance = connection.hostMaintenance,
                     )
                 }
                 openInfoPage == "desktop" -> ConduitDesktopScreen(
