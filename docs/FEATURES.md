@@ -2234,15 +2234,19 @@ accessibility focus to it.
 host, over the dashboard's own routes. Both ask first.
 
 - **Restart Gateway** (under Reconnect) shows each step with the newest line of
-  Hermes' restart log, then how it went. It says **Gateway restarted** only when
-  the gateway is serving again (never while it is still draining). After 600 s,
-  or 90 s after the restart command finished, it says the gateway isn't back
-  yet. Hermes interrupts running turns for a restart, although the confirmation
+  Hermes' restart log, then how it went. It never says **Gateway restarted**
+  while the gateway is draining or down. A new process ID, a seen outage, or a
+  finished restart command (while the old process ID no longer serves) counts at
+  once. Otherwise a gateway still serving 30 s after the request counts as
+  restarted, even if it was never seen going down. After 600 s, or 90 s after
+  the restart command finished, it says the gateway isn't back yet. Hermes interrupts running turns for a restart, although the confirmation
   (iOS' words) says running sessions reconnect.
 - **Hermes** shows the host's version, whether an update is available with up to
   six commit summaries, and **Check for Updates**. **Update Hermes** appears
   when the dashboard can apply the update, and Conduit follows it through the
-  dashboard's restart. An install updated elsewhere (Docker, a managed runtime,
+  dashboard's restart, for 600 s at most. An update that leaves you something to
+  do (such as stashed local changes) says so under **Hermes updated**, in
+  Hermes' words. An install updated elsewhere (Docker, a managed runtime,
   a build made from a commit) says how instead.
 - One runs at a time. Each belongs to the dashboard it started on: signing in to
   another one, or signing out, stops following it.
