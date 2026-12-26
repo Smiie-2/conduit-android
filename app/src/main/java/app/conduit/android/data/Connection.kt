@@ -2072,7 +2072,8 @@ class Connection(
     fun sideAgentNote(event: StreamEvent.SideAgentComplete): Pair<String, LocalChatNote>? {
         val (dashboard, profile, stored) = sideAgentChats[event.sessionId] ?: return null
         val now = System.currentTimeMillis() / 1000.0
-        return dashboard to LocalChatNote(event.noteId, profile, stored, now, event.note)
+        // The stored id the chat has now: compression may have moved it since the start.
+        return dashboard to LocalChatNote(event.noteId, profile, durableIdFor(event.sessionId) ?: stored, now, event.note)
     }
 
     /** `session.control.read {session_id (LIVE)}`: the chat's goal, loop and heartbeat. */

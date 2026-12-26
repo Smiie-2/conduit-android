@@ -2214,6 +2214,29 @@ class ConnectionTest {
     }
 
     @Test
+    fun `an answer after the chat got a new stored id is saved under the new one`() = runBlocking {
+        val resumes = java.util.concurrent.atomic.AtomicInteger(0)
+        val listener = FakeServer { frame ->
+            val id = frame["id"] ?: return@FakeServer null
+            val result = when (frame["method"]?.jsonPrimitive?.contentOrNull) {
+                "session.resume" ->
+                    """{"session_id":"live1","resumed":"stored${resumes.incrementAndGet()}","running":false}"""
+                else -> """{"task_id":"t1"}"""
+            }
+            """{"jsonrpc":"2.0","id":$id,"result":$result}"""
+        }
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+        conn.resume("stored1")
+        conn.startSideAgent("stored1", btw = false, text = "sweep")
+        conn.resume("stored1") // The chat compressed: the same live id now stores as stored2.
+
+        val answer = app.conduit.android.proto.StreamEvent.SideAgentComplete("live1", btw = false, taskId = "t1", text = "done")
+        assertEquals("stored2", conn.sideAgentNote(answer)!!.second.sessionId)
+    }
+
+    @Test
     fun `a side agent refused for missing subscription resumes and retries once`() = runBlocking {
         val resumes = java.util.concurrent.atomic.AtomicInteger(0)
         val starts = java.util.concurrent.atomic.AtomicInteger(0)
