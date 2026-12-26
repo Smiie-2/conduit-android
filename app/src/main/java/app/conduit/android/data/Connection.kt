@@ -972,6 +972,22 @@ class Connection(
         Parse.sessions(socket.call(METHOD_SESSION_LIST))
     }
 
+    /**
+     * Chats of [profile] whose id, messages or title match [query]. Kanban
+     * workers, tool integrations and one-shot runs aren't chats (iOS
+     * `SessionContentSearch.path`).
+     */
+    suspend fun searchSessions(query: String, profile: String): JsonObject = dashboardPluginRequest(
+        method = "GET",
+        path = SessionContentSearch.PATH,
+        profile = profile,
+        query = listOf(
+            "q" to query,
+            "limit" to SessionContentSearch.REQUESTED.toString(),
+            "exclude_sources" to "kanban,oneshot,tool",
+        ) + listingProfileQuery(profile),
+    )
+
     /** The newest [limit] chats of [profile], whichever profile this connection runs as: Chats > All. */
     suspend fun profileChats(profile: String, limit: Int): List<SessionSummary> = try {
         val generation = synchronized(lifecycleLock) { lifecycleGen }

@@ -251,6 +251,14 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
         return sessionsResult
     }
     override suspend fun profiles(): List<String> = profilesResult
+    /** Each content search asked for, as (query, profile). */
+    val searchCalls = mutableListOf<Pair<String, String>>()
+    var searchHandler: suspend (String, String) -> kotlinx.serialization.json.JsonObject =
+        { _, _ -> kotlinx.serialization.json.JsonObject(emptyMap()) }
+    override suspend fun searchSessions(query: String, profile: String): kotlinx.serialization.json.JsonObject {
+        searchCalls += query to profile
+        return searchHandler(query, profile)
+    }
     /** Chats by profile for [profileChats]; [sessionsError] fails it too. */
     var profileChatsResult: Map<String, List<SessionSummary>> = emptyMap()
     override suspend fun profileChats(profile: String, limit: Int): List<SessionSummary> {

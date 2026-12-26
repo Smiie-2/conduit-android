@@ -68,6 +68,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - CustomX509TrustManager
 - Conduit only reads this certificate
 
+### `data/SessionContentSearch.kt`
+- work kanban task \\S+
+
 ### `data/WorkspacePaths.kt`
 - MMM d
 - MMM d, y

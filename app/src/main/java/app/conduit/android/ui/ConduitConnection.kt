@@ -114,6 +114,10 @@ interface ConduitConnection {
     suspend fun sessions(): List<SessionSummary>
     suspend fun profiles(): List<String>
 
+    /** `GET /api/sessions/search`; the default is a connection that has no such route. */
+    suspend fun searchSessions(query: String, profile: String): kotlinx.serialization.json.JsonObject =
+        kotlinx.serialization.json.JsonObject(emptyMap())
+
     /** The newest [limit] chats of any profile here (Chats > All). */
     suspend fun profileChats(profile: String, limit: Int): List<SessionSummary> = emptyList()
 
@@ -527,6 +531,7 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override val status: StateFlow<ConnectionStatus> get() = inner.status
     override val events: SharedFlow<StreamEvent> get() = inner.events
     override val reconnected: SharedFlow<Unit> get() = inner.reconnected
+    override suspend fun searchSessions(query: String, profile: String) = inner.searchSessions(query, profile)
     override val lastError: StateFlow<app.conduit.android.net.AuthError?> get() = inner.lastError
     override val pluginCapabilities: StateFlow<NotifierPluginCapabilities> get() = inner.pluginCapabilities
 
