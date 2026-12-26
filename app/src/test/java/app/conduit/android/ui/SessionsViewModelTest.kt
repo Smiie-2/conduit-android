@@ -173,7 +173,7 @@ class SessionsViewModelTest {
                 // 200: the path answered with something that isn't a search.
                 searchHandler = { _, _ ->
                     if (status != 200) throw DashboardHttpException(status, "Not Found")
-                    Json.parseToJsonElement("{}").jsonObject
+                    Json.parseToJsonElement("""{"detail":"Not Found"}""").jsonObject
                 }
             }
             val vm = SessionsViewModel(conn, store)
@@ -206,6 +206,69 @@ class SessionsViewModelTest {
         vm.searchContent("bin")
         advanceUntilIdle()
         assertEquals(2, conn.searchCalls.size)
+    }
+
+    @Test
+    fun `a reconnect asks a failed search again`() = assertReconnectAsksAgain(500)
+
+    @Test
+    fun `a reconnect asks again after a 404`() = assertReconnectAsksAgain(404)
+
+    /** The field's text is asked again with nothing typed, and results then stay. */
+    private fun assertReconnectAsksAgain(status: Int) = runTest {
+        var down = true
+        val conn = connection().apply {
+            searchHandler = { _, _ -> if (down) throw DashboardHttpException(status, "x") else found("a") }
+        }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        down = false
+        conn.emitReconnected()
+        advanceUntilIdle()
+        assertEquals(2, conn.searchCalls.size)
+        assertEquals(listOf("a"), vm.hitIds())
+
+        conn.emitReconnected()
+        advanceUntilIdle()
+        assertEquals(2, conn.searchCalls.size)
+    }
+
+    @Test
+    fun `an empty answer is a failed search, not a missing route`() = runTest {
+        val conn = connection().apply { searchHandler = { _, _ -> Json.parseToJsonElement("{}").jsonObject } }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        vm.searchContent("bins")
+        advanceUntilIdle()
+        assertEquals(2, conn.searchCalls.size)
+    }
+
+    @Test
+    fun `a profile without search leaves the others searching`() = runTest {
+        val conn = connection().apply {
+            searchHandler = { _, profile ->
+                if (profile == "default") throw DashboardHttpException(404, "Profile 'default' does not exist")
+                found("a")
+            }
+        }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        vm.switchProfile("alpha")
+        advanceUntilIdle()
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        assertEquals(listOf("a"), vm.hitIds())
+        vm.switchProfile("default")
+        advanceUntilIdle()
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        assertEquals(listOf("bin" to "default", "bin" to "alpha"), conn.searchCalls)
     }
 
     @Test

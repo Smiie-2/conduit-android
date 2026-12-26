@@ -167,8 +167,10 @@ class SessionsViewModel(
     private var contentSearchJob: Job? = null
     /** The (dashboard, profile, query) last asked for. */
     private var contentSearchKey: Triple<String, String, String>? = null
-    /** The dashboard whose Hermes has no search route. */
-    private var unsearchableDashboard: String? = null
+    /** What the search field last said, to ask again after a reconnect. */
+    private var contentSearchRaw = ""
+    /** The (dashboard, profile)s Hermes answered that it can't search. */
+    private val unsearchable = mutableSetOf<Pair<String, String>>()
 
     private val sessionsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 64)
 
@@ -261,8 +263,13 @@ class SessionsViewModel(
         }
         viewModelScope.launch {
             connection.reconnected.collect {
-                // The host may have been updated: ask it again.
-                if (unsearchableDashboard != null) resetContentSearch()
+                // Ask again for a search that failed, is still out or had no route (the host
+                // may have been updated). Results on screen are left alone.
+                unsearchable.clear()
+                if (contentSearchKey == null || _contentSearch.value.searching) {
+                    contentSearchKey = null
+                    searchContent(contentSearchRaw)
+                }
                 profileSnapshots.clear()
                 reloadJob?.cancel()
                 reloadJob = launch { reloadInternal(includeProfiles = true, includePulse = true) }
@@ -775,7 +782,8 @@ class SessionsViewModel(
     fun searchContent(raw: String) {
         val dashboard = dashboardKey()
         val profile = _state.value.currentProfile
-        val query = SessionContentSearch.searchableQuery(raw)?.takeIf { dashboard != unsearchableDashboard }
+        contentSearchRaw = raw
+        val query = SessionContentSearch.searchableQuery(raw)?.takeIf { dashboard to profile !in unsearchable }
         val key = query?.let { Triple(dashboard, profile, it) }
         if (key != null && key == contentSearchKey) return
         contentSearchKey = key
@@ -787,27 +795,28 @@ class SessionsViewModel(
         _contentSearch.value = ContentSearch(query, profile, searching = true)
         contentSearchJob = viewModelScope.launch {
             delay(CONTENT_SEARCH_DEBOUNCE_MS)
+            var missing = false
             val hits = try {
-                SessionContentSearch.hits(connection.searchSessions(query, profile), query)
-                    .also { ensureActive() }
-                    ?: null.also { unsearchableDashboard = dashboard }
-            } catch (t: Throwable) {
-                // A cancelled search, or a late answer, changes nothing.
-                ensureActive()
-                if (t is DashboardHttpException && t.status in listOf(404, 405, 410)) {
-                    unsearchableDashboard = dashboard
-                } else {
-                    contentSearchKey = null
+                val response = connection.searchSessions(query, profile)
+                SessionContentSearch.hits(response, query).also {
+                    // An empty object is what a body that isn't JSON reads as (a proxy's page).
+                    missing = it == null && response.isNotEmpty()
                 }
+            } catch (t: Throwable) {
+                missing = t is DashboardHttpException && t.status in listOf(404, 405, 410)
                 null
             }
+            // A cancelled search's late answer changes nothing.
+            ensureActive()
+            if (missing) unsearchable += dashboard to profile
+            if (hits == null) contentSearchKey = null
             _contentSearch.value = ContentSearch(query, profile, hits.orEmpty())
         }
     }
 
     private fun resetContentSearch() {
         searchContent("")
-        unsearchableDashboard = null
+        unsearchable.clear()
     }
 
     /** Search current listed sessions while excluding unlisted workstreams. */

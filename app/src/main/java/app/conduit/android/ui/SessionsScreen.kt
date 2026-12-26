@@ -2262,10 +2262,18 @@ internal fun V2ChatsTab(
             )
             val showContent = content.searching || contentRows.isNotEmpty()
 
-            val chatRow: @Composable (SessionSummary, Boolean, String?, AnnotatedString?) -> Unit = { session, pinned, category, snippet ->
+            // [title] is only shown: the row's actions get the chat as it is.
+            @Composable
+            fun chatRow(
+                session: SessionSummary,
+                pinned: Boolean,
+                category: String?,
+                snippet: AnnotatedString? = null,
+                title: String = session.title,
+            ) {
                 SessionRowWithMenu(
                     snippet = snippet,
-                    session = session,
+                    session = session.copy(title = title),
                     pinned = pinned,
                     done = session.id in state.doneIds,
                     muted = isMuted(session),
@@ -2398,14 +2406,14 @@ internal fun V2ChatsTab(
                         }
                         if (!pinnedCollapsed) {
                             items(items = pinnedRows, key = { "pinned-${it.id}" }) { session ->
-                                chatRow(session, true, null, null)
+                                chatRow(session, true, null)
                             }
                         }
                     }
 
                     if (state.filter.isProgress || localFilter != LocalChatFilter.None) {
                         items(items = recentRows, key = { "flat-${it.id}" }) { session ->
-                            chatRow(session, session.id in state.pinnedIds || session.pinned, state.categoryOf(session), null)
+                            chatRow(session, session.id in state.pinnedIds || session.pinned, state.categoryOf(session))
                         }
                     } else {
                         // A search or a filter looks chats up, so it lists every match by day. A source
@@ -2433,7 +2441,7 @@ internal fun V2ChatsTab(
                                 }
                                 if (!isCollapsed) {
                                     items(items = sessions, key = { "${section.key}-${it.id}" }) { session ->
-                                        chatRow(session, false, state.categoryOf(session), null)
+                                        chatRow(session, false, state.categoryOf(session))
                                     }
                                 }
                             }
@@ -2461,7 +2469,7 @@ internal fun V2ChatsTab(
                                 )
                             }
                             items(items = listed, key = { "category-${heading.id}-${it.id}" }) { session ->
-                                chatRow(session, false, null, null)
+                                chatRow(session, false, null)
                             }
                             if (!folded && heading.items.size > CategorizedChats.PREVIEW_COUNT) {
                                 item(key = "category-more-${heading.id}") {
@@ -2512,7 +2520,7 @@ internal fun V2ChatsTab(
                         val listed = row.session
                         if (listed != null) {
                             val pinned = listed.id in state.pinnedIds || listed.pinned
-                            chatRow(listed.copy(title = row.title), pinned, null, snippet)
+                            chatRow(listed, pinned, null, snippet, row.title)
                         } else {
                             // A chat the app hasn't listed can only be opened.
                             SessionRow(

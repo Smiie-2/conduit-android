@@ -6,9 +6,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import app.conduit.android.data.AppStrings
 import app.conduit.android.data.Credentials
 import app.conduit.android.data.InMemoryCredentialStore
@@ -36,6 +38,8 @@ class ContentSearchUiTest {
         save(Credentials("http://127.0.0.1:9120", AuthMode.Token("t"), "default"))
     }
     private val opened = mutableListOf<Pair<String, String?>>()
+    private val actions = mutableListOf<Pair<SessionSummary, SessionAction>>()
+    private lateinit var viewModel: SessionsViewModel
 
     @Before fun setUp() {
         AppStrings.resolver = null
@@ -46,10 +50,10 @@ class ContentSearchUiTest {
         profile = "default", archived = false,
     )
 
-    private fun show(search: String, vararg rows: SessionSummary) {
+    private fun show(search: String, vararg rows: SessionSummary, filter: LocalChatFilter = LocalChatFilter.None) {
         connection.sessionsResult = rows.toList()
         connection.saved = credentials.load()
-        val viewModel = SessionsViewModel(connection, credentials)
+        viewModel = SessionsViewModel(connection, credentials)
         compose.setContent {
             MaterialTheme {
                 val state by viewModel.state.collectAsState()
@@ -65,7 +69,7 @@ class ContentSearchUiTest {
                     projects = emptyList(),
                     searchQuery = search,
                     searchExpanded = false,
-                    localFilter = LocalChatFilter.None,
+                    localFilter = filter,
                     needsYouCount = 0,
                     inboxAvailable = false,
                     inboxUnreadCount = 0,
@@ -92,7 +96,7 @@ class ContentSearchUiTest {
                     onToggleSection = {},
                     categoryActions = ChatCategoryActions(onToggleFold = {}, onMove = { _, _, _ -> }, onPrompt = {}),
                     onOpenChat = { id, profile -> opened += id to profile },
-                    onAction = { _, _ -> },
+                    onAction = { session, action -> actions += session to action },
                     onRefresh = {},
                     onClearError = {},
                     offersDesktop = false,
@@ -102,6 +106,10 @@ class ContentSearchUiTest {
                 )
             }
         }
+        settle()
+    }
+
+    private fun settle() {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(400)
         // The debounce is a coroutine delay on the main looper.
@@ -125,6 +133,42 @@ class ContentSearchUiTest {
         count("No matching chats", 0)
         text("Bin day").performClick()
         assertEquals(listOf<Pair<String, String?>>("tip" to "default"), opened)
+    }
+
+    private fun answer(vararg ids: String) {
+        connection.searchHandler = { _, _ ->
+            val rows = ids.joinToString(",") { """{"session_id":"$it","title":"Hit $it","snippet":"about $it"}""" }
+            Json.parseToJsonElement("""{"results":[$rows]}""").jsonObject
+        }
+    }
+
+    @Test fun `under a filter only its chats show under In messages`() {
+        answer("unread", "read", "unlisted")
+        show(
+            "recycling", chat("unread", "Groceries").copy(unread = true), chat("read", "Garden"),
+            filter = LocalChatFilter.Unread,
+        )
+        text("about unread").assertExists()
+        count("about read", 0)
+        count("about unlisted", 0)
+    }
+
+    @Test fun `a profile change runs the search again`() {
+        answer("tip")
+        show("recycling")
+        compose.runOnIdle { viewModel.switchProfile("alpha") }
+        settle()
+        settle()
+        assertEquals(listOf("recycling" to "default", "recycling" to "alpha"), connection.searchCalls)
+    }
+
+    @Test fun `a message match's actions get the chat's own title`() {
+        answer("a")
+        show("recycling", chat("a", ""))
+        text("Hit a").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Rename…").performClick()
+        assertEquals(listOf("" to SessionAction.Rename), actions.map { it.first.title to it.second })
     }
 
     @Test fun `an older Hermes keeps the title search and shows no error`() {

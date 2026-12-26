@@ -116,7 +116,7 @@ interface ConduitConnection {
 
     /** `GET /api/sessions/search`; the default is a connection that has no such route. */
     suspend fun searchSessions(query: String, profile: String): kotlinx.serialization.json.JsonObject =
-        kotlinx.serialization.json.JsonObject(emptyMap())
+        throw app.conduit.android.net.DashboardHttpException(404, "")
 
     /** The newest [limit] chats of any profile here (Chats > All). */
     suspend fun profileChats(profile: String, limit: Int): List<SessionSummary> = emptyList()
