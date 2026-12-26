@@ -101,6 +101,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.ConduitApp
+import app.conduit.android.data.ComposerDraft
+import app.conduit.android.data.ComposerDrafts
 import app.conduit.android.data.Attachment
 import app.conduit.android.data.AttachmentStaging
 import app.conduit.android.data.GroupMemberStatus
@@ -255,6 +257,7 @@ fun GroupChatsScreen(
     connection: ConduitConnection,
     onBack: () -> Unit,
     initialRoomId: String? = null,
+    drafts: ComposerDrafts.Dashboard? = rememberRoomDrafts(),
 ) {
     val api = remember(connection) { connection.groupsApi() }
     val pluginRequest = remember(connection) { connection.roomPluginRequest() }
@@ -296,6 +299,7 @@ fun GroupChatsScreen(
             connection = connection,
             pluginRequest = pluginRequest,
             capabilities = controller.capabilities,
+            drafts = drafts,
             onBack = { open = null; openRoomId = null; scope.launch { controller.load() } },
         )
         return
@@ -642,6 +646,14 @@ private fun NewGroupSheet(
 
 private fun rosterFind(bots: List<BotProfile>?, name: String): BotProfile? = bots?.firstOrNull { it.name == name }
 
+/** The drafts of the dashboard this screen shows. */
+@Composable
+private fun rememberRoomDrafts(): ComposerDrafts.Dashboard? {
+    val app = LocalContext.current.applicationContext as? ConduitApp ?: return null
+    val far = LocalFarDashboard.current
+    return remember(far) { (far?.id ?: app.dashboardRegistry.activeId())?.let(app.composerDrafts::forDashboard) }
+}
+
 @Composable
 private fun GroupRoomScreen(
     api: GroupsApi,
@@ -649,6 +661,7 @@ private fun GroupRoomScreen(
     connection: ConduitConnection,
     pluginRequest: RoomPluginRequest?,
     capabilities: GroupCapabilities?,
+    drafts: ComposerDrafts.Dashboard?,
     onBack: () -> Unit,
 ) {
     val session = remember(room.roomId) { GroupRoomSession(api, room, capabilities) }
@@ -681,7 +694,13 @@ private fun GroupRoomScreen(
         app?.botPictureStore,
     )
     var roster by remember { mutableStateOf<List<BotProfile>>(emptyList()) }
-    var draft by rememberSaveable(room.roomId) { mutableStateOf("") }
+    // Read from the kept draft, not saved screen state: another screen may have written it since.
+    val draftKey = "room|${room.roomId}"
+    var draft by remember(room.roomId) { mutableStateOf(drafts?.get(draftKey)?.text.orEmpty()) }
+    fun write(text: String) {
+        draft = text
+        drafts?.put(draftKey, ComposerDraft(text = text))
+    }
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDisband by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
@@ -957,7 +976,7 @@ private fun GroupRoomScreen(
                                 .clickable(
                                     interactionSource = chipInteraction,
                                     indication = ripple(bounded = true, color = ConduitColors.Accent.copy(alpha = 0.14f)),
-                                ) { draft = GroupMentions.completing(draft, tag) }
+                                ) { write(GroupMentions.completing(draft, tag)) }
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
@@ -1023,7 +1042,7 @@ private fun GroupRoomScreen(
                     }
                     BasicTextField(
                         value = draft,
-                        onValueChange = { draft = it },
+                        onValueChange = { write(it) },
                         maxLines = 6,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),
                         cursorBrush = SolidColor(ConduitColors.Accent),
@@ -1064,7 +1083,7 @@ private fun GroupRoomScreen(
                                     uploading = false
                                 }
                                 if (session.send(text)) {
-                                    draft = ""
+                                    write("")
                                     staged = emptyList()
                                 }
                             }
