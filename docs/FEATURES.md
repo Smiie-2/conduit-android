@@ -930,10 +930,14 @@ and the [wire-protocol notes](protocol/plan2.md).
 picked by touch and hold on the action button, run beside the chat without
 stopping its turn. A note says the work started, and the answer arrives later as
 a `[btw …]` or `[bg …]` note on the chat that asked, also when another chat is
-on screen. The notes are kept on this phone and can be removed. An answer sent
-while the phone is disconnected may be lost, as on iOS. Neither choice is
-offered while attachments are staged. A Hermes without these calls runs the
-command as before.
+on screen. The answers are kept on this phone and can be removed; the start note
+and a failure note are not kept. An answer sent while the phone is disconnected,
+or across a profile or dashboard switch, may be lost. Neither choice is offered
+while attachments are staged. A Hermes without these calls runs the command as
+before.
+
+A note printed while a reply is streaming stays at the bottom, and the reply
+keeps growing above it.
 
 ### Tasks: Kanban boards and scheduled jobs
 

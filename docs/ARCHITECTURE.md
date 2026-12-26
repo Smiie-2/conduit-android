@@ -263,7 +263,8 @@ Combine Dashboards (`data/CombinedDashboards.kt`) keeps up to three more beside 
   `/btw` and `/background` with text call `prompt.btw` / `prompt.background {session_id, text}` (`slash.exec` only on a host without
   them). The answer is a `btw.complete` / `background.complete` event outside any turn, which Hermes does not store: the open chat
   draws it as a system note, and `ConduitApp` saves it to `LocalChatNoteStore` for the chat that asked (`Connection.sideAgentNote`),
-  both under the id `slash-side-<task_id>`.
+  both under the id `slash-side-<task_id>`. The live turn writes to the last row that is not a local `slash-` note
+  (`ChatReducer.turnTail`), so notes can sit below a streaming reply.
 - **Everything else is REST** via `net/DashboardHttp.kt`: core `/api/...` routes, the host plugin's
   `/api/plugins/conduit_push/*` routes through `Connection.dashboardPluginRequest` (its profile parameter adapts to advertised plugin
   capabilities: `?profile=` vs `?conduit_profile=`, omitted for `default`), and signed audio sockets via `Connection.openAudioSocket`
