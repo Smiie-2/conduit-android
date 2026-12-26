@@ -55,6 +55,14 @@ This revision updates the 2026-12-09 audit (master `466893f`); it does not super
 - **Live-call tools.** A live call offers only `ask_thread` and `end_conversation`. Missing: jobs (`start_job`, `list_jobs`, `interrupt_job`), `show_on_screen`, approvals and questions by voice, find/open/read chat, recall memory, and the Hermes web search tool. See `voice/live/GeminiLiveInstructions.kt:40-43`.
 - **Listens with: provider keys and models setup.** Android covers the Hermes recognizer per bot, plus **All bots**. iOS's Listens with page also edits provider keys and models; those are still not ported.
 
+**Delegate agents**
+
+- **Structured live output.** Live output is the text of `subagent.tail` or the card's own lines. iOS also reads the agent's stored transcript (`session.transcript` with `subagent_id`) when the tail is empty, and draws its tool calls as rows with their results.
+- **Delegation report cards** with each agent's result (iOS `DelegationReportCard`).
+- **Pause delegation** in Memory & delegation (`delegation.status` / `delegation.pause`).
+- **Around the sheet.** The Background processes section, `/agents` and `/tasks` opening it, and the live-work dock for turns running in another gateway.
+- **A second try at the roster.** iOS retries a failed `subagent.list` once when a chat opens; Android reads it again at the next turn edge, poll or sheet open.
+
 **Tasks**
 
 - **Kanban board-menu extras: bulk selection / bulk task actions, board archive, Orchestration Settings, Profiles and Nudge.** The board editor sheet covers Board Settings and New Board only (`ui/KanbanBoardEditorSheet.kt` KDoc); the rest of the iOS board ellipsis menu is not ported and `data/KanbanApi.kt` has no route for it yet.

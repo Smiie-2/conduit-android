@@ -697,6 +697,22 @@ restored into an empty composer); if the chat is off-screen, a local
 notification with a **Retry** action respects your lock-screen privacy
 setting.
 
+### Delegate agents
+
+When Hermes hands work to delegate agents, the composer shows how many are
+queued or running; the button opens the **Delegate agents** sheet. Once the
+chat's own turn has ended, a "Waiting for N background agents" line above the
+composer opens it too, and Send stays Send.
+
+Each agent has a card with its goal, model, current tool, status, running time
+and newest lines. A running agent that Hermes named has an actions menu:
+**Steer…** (the agent reads your words at its next step), **Live output** (the
+end of its output as plain text, read every 2 seconds) and **Stop agent**, which
+asks first. The list is this chat's only. It is read when the chat is opened or
+reconnects, at each turn edge and then every 15 seconds while the chat is on
+screen and busy or waiting. A Hermes without `subagent.list` shows the agents
+whose live events arrived; Steer needs a newer Hermes than Stop does.
+
 ### Thinking orbs (activity-mapped working states)
 
 Active bot work uses procedural dotted working-blue orbs (`ConduitOrb`, ported from `thinking-orbs`) whose geometry reflects what Hermes is doing: orbits for general working, a scanning globe for searching/reading/browsing/loading capabilities, a twisting cube lattice for terminal/coding/editing, a node web for delegating/messaging/MCP, and a flowing ribbon for thinking. Orbs appear alongside readable status text on the chat working/streaming line, running session rows, Bots Home portrait pills and list rows (keeping standard non-orb indicators when waiting on your approval or input), BotWork cards/marks, and capability/Skill Hub loading states. Under Reduce Motion, Battery Saver, moderate+ thermal throttling, or when off screen, orbs freeze to a deterministic still frame with zero animation loop work.

@@ -260,6 +260,9 @@ Combine Dashboards (`data/CombinedDashboards.kt`) keeps up to three more beside 
   are read with `session.control.read` after every resume and `/goal` or `/loop`, replaced by each `session.control.update`, and changed
   with `session.control {action}`. When an action's `dispatch` has the type `send`, its `message` is a turn the client has to submit:
   Hermes marks a resumed goal active but starts nothing itself.
+  Delegate agents arrive as `subagent.*` events on the parent chat (`proto/Subagent.kt` holds the merge rules), are reconciled with
+  `subagent.list`, and are steered, stopped and tailed with `subagent.steer`, `subagent.interrupt` and `subagent.tail`, only by an id
+  Hermes gave (`ui/Subagents.kt`, drawn by `ui/SubagentSheet.kt`). The cards are kept in memory with the chat's view model.
 - **Everything else is REST** via `net/DashboardHttp.kt`: core `/api/...` routes, the host plugin's
   `/api/plugins/conduit_push/*` routes through `Connection.dashboardPluginRequest` (its profile parameter adapts to advertised plugin
   capabilities: `?profile=` vs `?conduit_profile=`, omitted for `default`), and signed audio sockets via `Connection.openAudioSocket`
