@@ -896,7 +896,10 @@ Unsent words, attached files and a quoted reply stay with the chat they were
 typed in until Hermes accepts them or they wait in the outbox: after going back,
 opening another chat or dashboard, or closing the app, also while an upload is
 still running. Leaving the chat stops an upload, and its words and files return
-to the composer. If the app is closed before Hermes answers, the words return
+to the composer. A send that fails after you signed out, or switched dashboard
+or profile, is not held in the outbox: its words go back to the draft of the
+chat they came from, and after a sign-out they are dropped. A slash command or
+side agent that fails or times out gives its words back too. If the app is closed before Hermes answers, the words return
 even though Hermes may have them. A draft belongs to one dashboard, profile and
 chat, and follows a chat whose id changes when Hermes compacts it; all New Chats
 of a profile share one. Sending or emptying the field clears it. A group room
