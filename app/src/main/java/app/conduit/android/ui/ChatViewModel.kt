@@ -18,6 +18,9 @@ import app.conduit.android.data.ChatCategories
 import app.conduit.android.data.ChatCategoriesStore
 import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.ChatIds
+import app.conduit.android.data.ComposerDraft
+import app.conduit.android.data.ComposerDrafts
+import app.conduit.android.data.DraftFile
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ChatState
 import app.conduit.android.data.ConnectionStatus
@@ -215,6 +218,8 @@ class ChatViewModel(
     private val hermesInboxStore: HermesInboxStore? = null,
     /** App-scoped chat categories; null = feature off, as tests keep it. */
     private val categoryStore: ChatCategoriesStore? = null,
+    /** Unsent composer drafts kept on this phone; null = not kept. */
+    draftStore: ComposerDrafts? = null,
 ) : ViewModel() {
 
     private val _resolvedIds = MutableStateFlow(ids)
@@ -451,8 +456,21 @@ class ChatViewModel(
      */
     private val heldBeforeOpen: Set<String> = HeldSends.all(ids.stored).map { it.id }.toSet()
 
-    /** Tracks the failed outbox row whose draft populated the composer, so Retry clears it only if unchanged. */
-    private var restoredFailedDraft: Pair<String, String>? = null
+    /** The failed outbox row whose draft populated the composer, so it is only restored once. */
+    private var restoredFailedDraft: String? = null
+
+    // The composer's draft, kept on the phone. Dashboard and profile are fixed when the screen opens,
+    // so one left behind never writes into the dashboard or profile switched to since.
+    private val drafts = draftStore?.let { store -> dashboardIdProvider()?.let(store::forDashboard) }
+    private val draftProfile = activeProfile
+    private val draftChatIds = mutableSetOf<String>()
+    private var draftKey: String? = null
+
+    /** What this screen last read or wrote: a stored draft that differs was written by another one. */
+    private var savedDraft = ComposerDraft()
+
+    /** A New Chat's rows whose send was refused: they don't start the chat, so its draft stays with New Chat. */
+    private val refusedRows = mutableSetOf<String>()
 
     /** A send made now waits: the socket is down, or the chat is still opening. */
     private val mustHold: Boolean
@@ -500,7 +518,11 @@ class ChatViewModel(
 
     fun setOnScreen(visible: Boolean) {
         onScreen = visible
-        if (visible) DiagLog.restoreChat(this, diagHostRunning, diagLastHostEventAt)
+        if (visible) {
+            // Another screen of this chat may have written or sent the draft since.
+            syncDraft()
+            DiagLog.restoreChat(this, diagHostRunning, diagLastHostEventAt)
+        }
     }
 
     private fun markDiagRunning(running: Boolean) {
@@ -610,6 +632,13 @@ class ChatViewModel(
         // A review card reads its rounds from this chat's Hermes, as iOS
         // installs its reader (`AppState+Boards.swift:212-219`).
         ReviewRounds.shared.read = { id, round -> readReviewRound(id, round) }
+        // The draft comes back first, so a failed send's words aren't restored over it.
+        syncDraft()
+        // Every write to the composer is kept; a new id or the list's row can move where.
+        viewModelScope.launch {
+            combine(_composer, _replyReference, _attachments, _resolvedIds, _listRow) { _, _, _, _, _ -> }
+                .collect { syncDraft() }
+        }
         // Held sends outlive the screen: show them again when the chat reopens.
         restoreHeldRows()
         // The title, pin and Done mark come from the list's row for this chat.
@@ -618,6 +647,52 @@ class ChatViewModel(
         viewModelScope.launch { readReplySpeeds() }
         // A compression outlives the screen that started it.
         followCompressions()
+    }
+
+    /**
+     * Brings the composer and its stored draft together. Normally that saves the composer. When
+     * another screen wrote since this one last looked, an untouched composer takes the stored
+     * draft, and a changed one (a failed send coming back) goes above it, so nothing newer is lost.
+     * Never called as the screen goes: a screen left behind would overwrite newer words.
+     */
+    private fun syncDraft() {
+        val drafts = drafts?.takeIf { it.live } ?: return
+        val unstarted = source is ChatSource.New &&
+            (ids.stored.isBlank() || _source.value.messages.none { it.role == Role.User && it.id !in refusedRows })
+        val chat = if (unstarted) ComposerDrafts.NEW_CHAT else ids.stored.ifBlank { ids.live.orEmpty() }
+        if (chat.isBlank()) return
+        val key = ComposerDrafts.chatKey(draftProfile, chat)
+        if (!unstarted) {
+            draftChatIds += trackedSessionIds() - setOfNotNull(ids.live)
+            draftChatIds += chat
+            draftChatIds += _listRow.value?.pinIds.orEmpty()
+        }
+        // This screen's own entry follows its chat to a new key.
+        draftKey?.takeIf { it != key }?.let { old ->
+            val entry = drafts.get(old)
+            if (entry != null && entry.sameAs(savedDraft)) {
+                drafts.put(old, ComposerDraft())
+                drafts.put(key, entry)
+            }
+        }
+        draftKey = key
+        drafts.claim(draftProfile, key, draftChatIds)
+        val stored = drafts.get(key) ?: ComposerDraft()
+        val reply = _replyReference.value
+        val mine = ComposerDraft(_composer.value, reply?.authorName, reply?.text, _attachments.value.map(::DraftFile))
+        val next = when {
+            stored.sameAs(savedDraft) -> mine
+            mine.sameAs(savedDraft) -> stored
+            else -> mine.above(stored)
+        }
+        savedDraft = next
+        drafts.put(key, next.copy(chatIds = draftChatIds.toSet()))
+        if (!next.sameAs(mine)) {
+            _composer.value = next.text
+            _replyReference.value = next.quoteText?.let { ComposerReplyReference(next.quoteAuthor ?: resolvedAgentName(), it) }
+            _attachments.value = next.files.map { it.attachment() }
+            refreshSuggestions(next.text)
+        }
     }
 
     // Show reply speed (iOS `ReplySpeedReader` and `ReplySpeeds`): the speeds
@@ -2092,6 +2167,7 @@ class ChatViewModel(
                     )
                     return@launch
                 }
+                refusedRows += localId
                 applyImmediate { s ->
                     if (t is PendingDetachException) {
                         s.copy(messages = s.messages.filterNot { it.id == localId }, error = failureMessage(mode, t), busy = false)
@@ -2286,9 +2362,9 @@ class ChatViewModel(
     }
 
     private fun maybeRestoreFailedDraft(held: HeldSends.Held) {
-        if (held.status != OutboxStatus.Failed || _composer.value.isNotEmpty() || _replyReference.value != null || restoredFailedDraft?.first == held.id) return
+        if (held.status != OutboxStatus.Failed || _composer.value.isNotEmpty() || _replyReference.value != null || restoredFailedDraft == held.id) return
         val draft = held.draftText ?: held.text
-        restoredFailedDraft = held.id to draft
+        restoredFailedDraft = held.id
         _composer.value = draft
         _replyReference.value = held.replyQuote?.let { ComposerReplyReference(authorName = resolvedAgentName(), text = it) }
         refreshSuggestions(draft)
@@ -2320,11 +2396,11 @@ class ChatViewModel(
             return
         }
         showHeldRow(entry.copy(status = OutboxStatus.Pending, errorMessage = null, possiblySent = false), clearBusy = false)
-        if (restoredFailedDraft?.first == id && _composer.value == restoredFailedDraft?.second) {
+        // Words still as they failed, put back here or kept as this chat's draft, would go twice.
+        if (_composer.value == (entry.draftText ?: entry.text) && _replyReference.value?.text == entry.replyQuote) {
             _composer.value = ""
             _replyReference.value = null
             refreshSuggestions("")
-            restoredFailedDraft = null
         }
         flushPendingHeld()
     }
@@ -2336,7 +2412,7 @@ class ChatViewModel(
             return
         }
         dropHeldRow(id)
-        if (restoredFailedDraft?.first == id) restoredFailedDraft = null
+        if (restoredFailedDraft == id) restoredFailedDraft = null
         flushPendingHeld()
     }
 
@@ -4039,6 +4115,7 @@ class ChatViewModel(
             dashboardIdProvider: () -> String? = { null },
             hermesInboxStore: HermesInboxStore? = null,
             categoryStore: ChatCategoriesStore? = null,
+            drafts: ComposerDrafts? = null,
         ): ChatViewModel {
             val credentials = connection.savedCredentials()
             val dashboard = credentials?.baseUrl
@@ -4070,6 +4147,7 @@ class ChatViewModel(
                 dashboardIdProvider = dashboardIdProvider,
                 hermesInboxStore = hermesInboxStore,
                 categoryStore = categoryStore,
+                draftStore = drafts,
             )
         }
 
@@ -4084,6 +4162,7 @@ class ChatViewModel(
             dashboardIdProvider: () -> String? = { null },
             hermesInboxStore: HermesInboxStore? = null,
             categoryStore: ChatCategoriesStore? = null,
+            drafts: ComposerDrafts? = null,
         ): ChatViewModel {
             val credentials = connection.savedCredentials()
             return ChatViewModel(
@@ -4100,6 +4179,7 @@ class ChatViewModel(
                 dashboardIdProvider = dashboardIdProvider,
                 hermesInboxStore = hermesInboxStore,
                 categoryStore = categoryStore,
+                draftStore = drafts,
             )
         }
     }

@@ -29,6 +29,7 @@ class OutboxRetryReceiver : BroadcastReceiver() {
 
         // Persist Failed -> Pending before dismissing the notification so a failed disk commit keeps the alert.
         if (!HeldSends.retry(sessionKey, entryId)) return
+        app.composerDrafts.dropRetried(entry.dashboardId, entry.profile, sessionKey, entry.draftText ?: entry.text, entry.replyQuote)
         if (intent.hasExtra(PushNotifier.EXTRA_NOTIFICATION_ID)) {
             val id = intent.getIntExtra(PushNotifier.EXTRA_NOTIFICATION_ID, 0)
             val tag = intent.getStringExtra(PushNotifier.EXTRA_NOTIFICATION_TAG)

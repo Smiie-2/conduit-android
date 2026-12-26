@@ -1269,6 +1269,7 @@ fun AppNav(
                         dashboardIdProvider = { app.dashboardRegistry.activeId() },
                         hermesInboxStore = app.hermesInboxStore,
                         categoryStore = app.chatCategories,
+                        drafts = app.composerDrafts,
                     )
                 },
             )
@@ -1303,6 +1304,7 @@ fun AppNav(
                         dashboardIdProvider = { app.dashboardRegistry.activeId() },
                         hermesInboxStore = app.hermesInboxStore,
                         categoryStore = app.chatCategories,
+                        drafts = app.composerDrafts,
                     )
                 },
             )
@@ -1331,6 +1333,7 @@ fun AppNav(
                         dashboardIdProvider = { app.dashboardRegistry.activeId() },
                         hermesInboxStore = app.hermesInboxStore,
                         categoryStore = app.chatCategories,
+                        drafts = app.composerDrafts,
                     )
                 },
             )
@@ -1375,6 +1378,7 @@ fun AppNav(
                         dashboardIdProvider = { at.id },
                         hermesInboxStore = app.hermesInboxStore.takeIf { at.far == null },
                         categoryStore = app.chatCategories.takeIf { at.far == null },
+                        drafts = app.composerDrafts,
                     )
                 },
             )

@@ -7,6 +7,8 @@ import android.net.Network
 import android.os.PowerManager
 import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicBoolean
+import app.conduit.android.location.SharingStorage
+import app.conduit.android.data.ComposerDrafts
 import app.conduit.android.data.AgentSettingsSync
 import app.conduit.android.data.AgentSettingsTarget
 import app.conduit.android.data.AndroidOutboxStorage
@@ -297,6 +299,9 @@ class ConduitApp : Application() {
         private set
 
     /** App-scoped chat categories of the open dashboard, shared with the person's other devices. */
+    /** Unsent composer drafts, encrypted; opened on first use. */
+    val composerDrafts = ComposerDrafts { SharingStorage(this, "conduit_composer_drafts") }
+
     lateinit var chatCategories: ChatCategoriesStore
         private set
 
@@ -716,6 +721,7 @@ class ConduitApp : Application() {
             PinnedChatOrders.forgetDashboard(PinnedChatOrders.prefs(this), removed.id)
             CustomHeaderStore.shared.forget(removed.baseUrl, remaining = dashboardRegistry.dashboards().map { it.baseUrl })
             chatCategories.forgetDashboard(removed.id)
+            composerDrafts.forgetDashboard(removed.id)
             FeedOrders.forgetDashboard(this, removed.id)
         }
         chatCategories = ChatCategoriesStore(
@@ -1119,6 +1125,7 @@ class ConduitApp : Application() {
             listProfiles = { connection.profilesForBackground() },
         )
         connection.onSignedOut = {
+            dashboardRegistry.activeId()?.let(composerDrafts::forgetDashboard)
             AssistantActivity.endMinimised()
             lastKnownBotProfiles = emptyList()
             lastPluginCapabilities = null
@@ -1147,6 +1154,7 @@ class ConduitApp : Application() {
         }
         connection.onDashboardCredentialsReplaced = { dashboardUrl ->
             val cleared = HeldSends.clearDashboard(dashboardUrl)
+            dashboardRegistry.find(dashboardUrl)?.id?.let(composerDrafts::forgetDashboard)
             pushNotifier.clearOutboxFailures()
             syncOutboxSchedule()
             cleared
@@ -1205,9 +1213,10 @@ class ConduitApp : Application() {
         }
         syncDirectNotificationRuntime()
 
-        // Staged files outlive their drafts (a sent bubble previews from
-        // them), so the old ones go at launch (iOS `sweepStaleFiles`).
-        AttachmentStaging.sweepStaleFiles(this)
+        // Staged files outlive their sends (a sent bubble previews from
+        // them), so the old ones go at launch (iOS `sweepStaleFiles`),
+        // except those a draft still holds.
+        AttachmentStaging.sweepStaleFiles(this, keeping = composerDrafts.attachmentFiles())
 
         // Whether a path exists now, so the status doesn't claim a reconnect
         // nobody can make (iOS `networkPathUsable`, AppState.swift:257).
