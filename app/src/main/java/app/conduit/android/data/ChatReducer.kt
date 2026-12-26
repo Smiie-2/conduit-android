@@ -148,6 +148,8 @@ object ChatReducer {
             // transcript; ChatViewModel keeps them (plan 2, task 2.7).
             is StreamEvent.ContextUpdated, is StreamEvent.UsageTick, is StreamEvent.SessionRuntime,
             is StreamEvent.SessionControl -> s
+            is StreamEvent.SideAgentComplete ->
+                if (s.messages.any { it.id == e.noteId }) s else systemNote(s, e.note, e.noteId)
         }
     }
 
@@ -165,12 +167,15 @@ object ChatReducer {
             return replaceMessage(s, i, updated) to updated
         }
         val row = ChatMessage(id, Role.System, notice.text, timestamp = nowSeconds, displayKind = notice.displayKind, detail = notice.detail)
-        val nextMessages = if (s.streaming && s.messages.lastOrNull()?.role == Role.Assistant) {
-            s.messages.dropLast(1) + row + s.messages.last()
-        } else {
-            s.messages + row
-        }
-        return s.copy(messages = nextMessages) to row
+        return appendNote(s, row) to row
+    }
+
+    /** Appends a note row, keeping a streaming reply last so its next words still land on it. */
+    private fun appendNote(s: ChatState, row: ChatMessage): ChatState {
+        val last = s.messages.lastOrNull()
+        return s.copy(
+            messages = if (s.streaming && last?.role == Role.Assistant) s.messages.dropLast(1) + row + last else s.messages + row,
+        )
     }
 
     /** Removes transcript rows matching [ids], returning [s] unchanged if none matched. */
@@ -226,7 +231,7 @@ object ChatReducer {
             text = text,
             timestamp = System.currentTimeMillis() / 1000.0,
         )
-        return s.copy(messages = s.messages + msg)
+        return appendNote(s, msg)
     }
 
     // --- turn timer ---

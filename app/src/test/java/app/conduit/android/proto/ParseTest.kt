@@ -18,6 +18,21 @@ class ParseTest {
     private fun fixture(name: String): String =
         javaClass.classLoader!!.getResource("fixtures/$name")!!.readText()
 
+    @Test
+    fun `side agent answers parse with their headers and blank text is dropped`() {
+        val btw = Parse.event(event("btw.complete", payload = """{"task_id":"t1","question":" why? ","text":" because \n"}"""))
+        assertEquals(StreamEvent.SideAgentComplete("s1", btw = true, taskId = "t1", text = "because", question = "why?"), btw)
+        assertEquals("[btw \"why?\"]\nbecause", (btw as StreamEvent.SideAgentComplete).note)
+
+        val bg = Parse.event(event("background.complete", payload = """{"task_id":"t2","text":"done"}"""))
+        assertEquals("[bg t2]\ndone", (bg as StreamEvent.SideAgentComplete).note)
+        val bare = Parse.event(event("btw.complete", payload = """{"question":"","text":"yes"}"""))
+        assertEquals("[btw]\nyes", (bare as StreamEvent.SideAgentComplete).note)
+
+        assertNull(Parse.event(event("btw.complete", payload = """{"task_id":"t3","text":"  "}""")))
+        assertNull(Parse.event(event("background.complete", payload = """{"task_id":"t3"}""")))
+    }
+
     private fun event(type: String, sessionId: String = "s1", payload: String = "{}"): JsonObject =
         json.parseToJsonElement(
             """{"type":"$type","session_id":"$sessionId","payload":$payload}"""

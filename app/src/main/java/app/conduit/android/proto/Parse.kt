@@ -928,6 +928,16 @@ object Parse {
             "session.control.update" -> SessionControlSnapshot.from(payload)
                 ?.let { StreamEvent.SessionControl(sessionId, it) }
 
+            "btw.complete", "background.complete" -> stringOf(payload["text"])?.trim()?.ifEmpty { null }?.let {
+                StreamEvent.SideAgentComplete(
+                    sessionId = sessionId,
+                    btw = type == "btw.complete",
+                    taskId = stringOf(payload["task_id"]).orEmpty(),
+                    text = it,
+                    question = stringOf(payload["question"])?.trim()?.ifEmpty { null },
+                )
+            }
+
             "message.interrupted", "session.interrupted", "interrupted" ->
                 StreamEvent.Interrupted(sessionId = sessionId)
 

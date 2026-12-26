@@ -615,6 +615,7 @@ fun Composer(
                                         ComposerActionButton(
                                             action = action,
                                             isSlashCommand = isSlashCommand,
+                                            hasAttachments = hasAnyAttachments,
                                             onTap = closeAnd(onStop),
                                             onPickChoice = { attachMenu.close(); onPickChoice(it) },
                                         )
@@ -676,6 +677,7 @@ fun Composer(
                                     ComposerActionButton(
                                         action = action,
                                         isSlashCommand = isSlashCommand,
+                                        hasAttachments = hasAnyAttachments,
                                         onTap = {
                                             attachMenu.close()
                                             when (action) {
@@ -1204,10 +1206,11 @@ private fun ComposerContextRing(
 private fun ComposerActionButton(
     action: ComposerAction,
     isSlashCommand: Boolean,
+    hasAttachments: Boolean,
     onTap: () -> Unit,
     onPickChoice: (ComposerSendChoice) -> Unit,
 ) {
-    val choices = composerSendChoices(action, isSlashCommand)
+    val choices = composerSendChoices(action, isSlashCommand, hasAttachments)
     var menuOpen by remember(action) { mutableStateOf(false) }
     val reduceMotion = rememberReduceMotion()
     val interactionSource = remember { MutableInteractionSource() }

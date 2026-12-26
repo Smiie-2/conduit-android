@@ -2181,6 +2181,76 @@ class ConnectionTest {
     }
 
     @Test
+    fun `an answer for a chat that left the screen is saved for that chat only`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"session_id":"live1","resumed":"stored1","running":false,"task_id":"t1"}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+        conn.resume("stored1", "conduit-chan")
+
+        conn.startSideAgent("stored1", btw = false, text = "sweep")
+
+        val params = sentParams(listener, "prompt.background")
+        assertEquals(setOf("session_id", "text", "profile"), params.keys)
+        assertEquals("live1", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("sweep", params["text"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("conduit-chan", params["profile"]?.jsonPrimitive?.contentOrNull)
+
+        val answer = app.conduit.android.proto.StreamEvent.SideAgentComplete("live1", btw = false, taskId = "t1", text = "done")
+        val (dashboard, note) = conn.sideAgentNote(answer)!!
+        assertEquals(baseUrl(), dashboard)
+        val root = java.nio.file.Files.createTempDirectory("side-notes").toFile()
+        try {
+            val notes = LocalChatNoteStore(root)
+            notes.upsert(dashboard, note)
+            notes.upsert(dashboard, note)
+            val reopened = notes.mergeInto(dashboard, "conduit-chan", setOf("stored1"), emptyList())
+            assertEquals(listOf("slash-side-t1" to "[bg t1]\ndone"), reopened.map { it.id to it.text })
+            assertTrue(notes.mergeInto(dashboard, "conduit-chan", setOf("stored2"), emptyList()).isEmpty())
+        } finally {
+            root.deleteRecursively()
+        }
+        assertNull(conn.sideAgentNote(answer.copy(sessionId = "never-asked")))
+    }
+
+    @Test
+    fun `a side agent refused for missing subscription resumes and retries once`() = runBlocking {
+        val resumes = java.util.concurrent.atomic.AtomicInteger(0)
+        val starts = java.util.concurrent.atomic.AtomicInteger(0)
+        val listener = FakeServer { frame ->
+            val id = frame["id"] ?: return@FakeServer null
+            when (frame["method"]?.jsonPrimitive?.contentOrNull) {
+                "session.resume" -> {
+                    val n = resumes.incrementAndGet()
+                    """{"jsonrpc":"2.0","id":$id,"result":{"session_id":"live$n","resumed":"stored1","running":false,"subscription_id":"sub$n"}}"""
+                }
+                "prompt.btw" ->
+                    if (starts.incrementAndGet() == 1) {
+                        """{"jsonrpc":"2.0","id":$id,"error":{"code":4001,"message":"permission_denied","data":{"reason":"permission_denied","field":"subscription","detail":"resume required"}}}"""
+                    } else {
+                        """{"jsonrpc":"2.0","id":$id,"result":{"task_id":"t1"}}"""
+                    }
+                else -> """{"jsonrpc":"2.0","id":$id,"result":{}}"""
+            }
+        }
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+        conn.resume("stored1", "conduit-chan")
+
+        conn.startSideAgent("stored1", btw = true, text = "why?")
+
+        assertEquals(2, resumes.get())
+        val sent = listener.jsonFrames.filter { it["method"]?.jsonPrimitive?.contentOrNull == "prompt.btw" }
+            .map { it["params"]!!.jsonObject["session_id"]?.jsonPrimitive?.contentOrNull }
+        assertEquals(listOf("live1", "live2"), sent)
+        val answer = app.conduit.android.proto.StreamEvent.SideAgentComplete("live2", btw = true, taskId = "t1", text = "because")
+        val (_, note) = conn.sideAgentNote(answer)!!
+        assertEquals("stored1", note.sessionId)
+        assertEquals("conduit-chan", note.profile)
+    }
+
+    @Test
     fun `a send refused for missing subscription resumes verifies and retries once with same submission id`() = runBlocking {
         val resumes = java.util.concurrent.atomic.AtomicInteger(0)
         val submits = java.util.concurrent.atomic.AtomicInteger(0)

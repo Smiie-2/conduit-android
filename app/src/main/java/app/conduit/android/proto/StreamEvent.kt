@@ -152,6 +152,31 @@ sealed interface StreamEvent {
         val role: String,
     ) : StreamEvent
 
+    /**
+     * A side question (`btw.complete`) or background task (`background.complete`)
+     * answered on its chat, outside any turn.
+     */
+    data class SideAgentComplete(
+        override val sessionId: String,
+        val btw: Boolean,
+        val taskId: String,
+        val text: String,
+        val question: String? = null,
+    ) : StreamEvent {
+        /** The local note's id: one per task, so the answer shows and is saved once. */
+        val noteId: String get() = "slash-side-$taskId"
+
+        /** The answer under the header Desktop and iOS give it. */
+        val note: String get() {
+            val header = when {
+                btw -> question?.let { "[btw \"$it\"]" } ?: "[btw]"
+                taskId.isEmpty() -> "[bg]"
+                else -> "[bg $taskId]"
+            }
+            return "$header\n$text"
+        }
+    }
+
     /** Hermes in-chat notice (`notification.show`; empty session = open chat's dashboard). */
     data class Notice(override val sessionId: String, val notice: HermesNotice) : StreamEvent
 

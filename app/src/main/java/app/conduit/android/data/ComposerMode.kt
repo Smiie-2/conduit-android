@@ -99,18 +99,24 @@ sealed interface ComposerSendChoice {
 /**
  * What touch and hold offers for this message only: the busy modes the tap
  * doesn't use, then the side agents, in iOS menu order
- * (`ComposerSendChoice.choices`, Models.swift:1745). None for attachments or
- * a slash command: the tap already does, or the words run as typed.
+ * (`ComposerSendChoice.choices`, Models.swift:1745). None for a slash command
+ * (it runs as typed), and no side agents while attachments are staged.
  */
-fun composerSendChoices(action: ComposerAction, isSlashCommand: Boolean = false): List<ComposerSendChoice> {
+fun composerSendChoices(
+    action: ComposerAction,
+    isSlashCommand: Boolean = false,
+    hasAttachments: Boolean = false,
+): List<ComposerSendChoice> {
     if (isSlashCommand) return emptyList()
+    // A side agent takes words only.
+    val sideAgents = if (hasAttachments) emptyList() else listOf(ComposerSendChoice.Background, ComposerSendChoice.Btw)
     return when (action) {
-        ComposerAction.Send -> listOf(ComposerSendChoice.Background, ComposerSendChoice.Btw)
+        ComposerAction.Send -> sideAgents
         ComposerAction.Steer, ComposerAction.Interrupt, ComposerAction.Queue -> {
             val busyModes = listOf(BusyInputMode.Steer, BusyInputMode.Queue, BusyInputMode.Interrupt)
                 .filter { it.composerAction != action }
                 .map { ComposerSendChoice.Mode(it) }
-            busyModes + listOf(ComposerSendChoice.Background, ComposerSendChoice.Btw)
+            busyModes + sideAgents
         }
         ComposerAction.Stop, ComposerAction.Unavailable -> emptyList()
     }

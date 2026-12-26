@@ -1238,6 +1238,89 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `side question and background commands start a side agent with a start note`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+        val asked = "Answering from a snapshot of this chat. The answer will appear here."
+        val started = "Started in the background. The answer will appear here."
+
+        listOf("/btw why?", "/bg sweep", "/background tidy").forEach {
+            vm.send(it)
+            advanceUntilIdle()
+        }
+
+        assertEquals(
+            listOf(Triple(live, true, "why?"), Triple(live, false, "sweep"), Triple(live, false, "tidy")),
+            conn.sideAgentCalls,
+        )
+        assertTrue(conn.slashExecCalls.isEmpty())
+        assertEquals(listOf(asked, started, started), vm.state.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `a side command without text or on a host without the method runs slash exec`() = runTest {
+        val conn = FakeConnection()
+        conn.slashExecResult = SlashExecResult.Print("usage")
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.send("/btw")
+        advanceUntilIdle()
+        assertTrue(conn.sideAgentCalls.isEmpty())
+
+        conn.startSideAgentError = RpcError(-32601, "unknown method: prompt.btw", null)
+        vm.send("/btw why?")
+        advanceUntilIdle()
+
+        assertEquals(listOf(Triple(live, true, "why?")), conn.sideAgentCalls)
+        assertEquals(listOf(live to "btw", live to "btw why?"), conn.slashExecCalls)
+        assertEquals(listOf("usage", "usage"), vm.state.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `a refused side agent says the command failed and does not run slash exec`() = runTest {
+        val conn = FakeConnection()
+        conn.startSideAgentError = RpcError(5035, "backend is retiring; reconnect to continue", null)
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.send("/bg sweep")
+        advanceUntilIdle()
+
+        assertTrue(conn.slashExecCalls.isEmpty())
+        val note = vm.state.value.messages.single().text
+        assertTrue(note, note.startsWith("⚠️ Command failed: "))
+    }
+
+    @Test
+    fun `side agent notes and answers leave a streaming reply in one piece and show once`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+        conn.events.emit(StreamEvent.MessageStart(live, turnId = "turn"))
+        conn.events.emit(StreamEvent.MessageDelta(live, "Working", turnId = "turn"))
+        advanceUntilIdle()
+
+        vm.send("/btw why?")
+        advanceUntilIdle()
+        val answer = StreamEvent.SideAgentComplete(live, btw = true, taskId = "t1", text = "because")
+        conn.events.emit(answer)
+        conn.events.emit(answer)
+        conn.events.emit(StreamEvent.SideAgentComplete("another", btw = true, taskId = "t2", text = "elsewhere"))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.busy)
+        assertTrue(vm.state.value.streaming)
+        conn.events.emit(StreamEvent.MessageDelta(live, " on it", turnId = "turn"))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("Answering from a snapshot of this chat. The answer will appear here.", "[btw]\nbecause", "Working on it"),
+            vm.state.value.messages.map { it.text },
+        )
+    }
+
+    @Test
     fun `slash exec send and skill results submit the returned prompt directly`() = runTest {
         val conn = FakeConnection()
         conn.slashExecResult = SlashExecResult.Send("/already-slash-prefixed goal prompt")
@@ -1845,7 +1928,7 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         val outbound = ReplyQuoteEnvelope.outboundText(reply = "earlier", message = "what about it?")
-        assertEquals(listOf(live to "btw $outbound"), conn.slashExecCalls)
+        assertEquals(listOf(Triple(live, true, outbound)), conn.sideAgentCalls)
         assertNull(vm.replyReference.value)
         assertEquals(Role.System, vm.state.value.messages.last().role)
     }
@@ -1870,6 +1953,22 @@ class ChatViewModelTest {
                 app.conduit.android.data.ComposerAction.Steer,
                 isSlashCommand = true,
             ).isEmpty(),
+        )
+    }
+
+    @Test
+    fun `the action button offers no side agents while files are staged`() {
+        assertTrue(
+            app.conduit.android.data.composerSendChoices(
+                app.conduit.android.data.ComposerAction.Send,
+                hasAttachments = true,
+            ).isEmpty(),
+        )
+        assertEquals(
+            listOf("Queue", "Interrupt"),
+            app.conduit.android.data
+                .composerSendChoices(app.conduit.android.data.ComposerAction.Steer, hasAttachments = true)
+                .map { it.title },
         )
     }
 

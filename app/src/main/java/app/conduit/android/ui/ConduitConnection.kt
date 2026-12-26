@@ -198,6 +198,9 @@ interface ConduitConnection {
     /** `slash.exec {session_id, command}` (with `command.dispatch` fallback) -> parsed action. */
     suspend fun slashExec(id: String, command: String): SlashExecResult
 
+    /** Starts a side question ([btw]) or background task; the answer arrives as an event. */
+    suspend fun startSideAgent(id: String, btw: Boolean, text: String)
+
     /** `session.control.read {session_id}`: the chat's goal, loop and heartbeat. */
     suspend fun sessionControl(id: String): SessionControlSnapshot?
 
@@ -586,6 +589,7 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
         inner.react(id, target, emoji)
     override suspend fun slashCatalog(id: String?): SlashCatalog = inner.slashCatalog(id)
     override suspend fun slashExec(id: String, command: String): SlashExecResult = inner.slashExec(id, command)
+    override suspend fun startSideAgent(id: String, btw: Boolean, text: String) = inner.startSideAgent(id, btw, text)
     override suspend fun sessionControl(id: String): SessionControlSnapshot? = inner.sessionControl(id)
     override suspend fun runSessionControl(id: String, action: SessionControlAction, index: Int?): SessionControlAnswer =
         inner.runSessionControl(id, action, index)

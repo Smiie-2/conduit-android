@@ -1075,6 +1075,9 @@ class ConduitApp : Application() {
                         val chats = if (event.everyChat) null else connection.sessionAliases(event.sessionId)
                         chatCache.localNotes.removeByKey(dashboard, event.key, chats, event.everyChat)
                     }
+                    // Saved whether or not the chat is on screen; the shared id stops a second copy.
+                    is StreamEvent.SideAgentComplete -> connection.sideAgentNote(event)
+                        ?.let { (dashboard, note) -> chatCache.localNotes.upsert(dashboard, note) }
                     is StreamEvent.ApprovalWithdrawn -> pushNotifier.clearApproval(
                         profile = connection.profileFor(event.sessionId),
                         sessionIds = connection.sessionAliases(event.sessionId),

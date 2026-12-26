@@ -342,6 +342,9 @@ class Connection(
      */
     private val sessionProfiles = ConcurrentHashMap<String, String>()
 
+    /** live session id -> (dashboard, profile, stored id) of each chat that started a side agent. */
+    private val sideAgentChats = ConcurrentHashMap<String, Triple<String, String, String>>()
+
     /**
      * True while the current socket has said it answers server→client
      * requests: Hermes never sends a clarify to a client that hasn't
@@ -2035,6 +2038,41 @@ class Connection(
             }
         }
         return Parse.slashExecResult(result)
+    }
+
+    /**
+     * `prompt.btw` / `prompt.background {session_id, text}`. The chat is noted
+     * before each call, since the answer can come first.
+     */
+    suspend fun startSideAgent(id: String, btw: Boolean, text: String) {
+        val method = if (btw) "prompt.btw" else "prompt.background"
+        val (stored, recorded) = resumeTarget(id, null)
+        val profile = recorded ?: profileName()
+        val dashboard = credentials?.baseUrl.orEmpty()
+        suspend fun start(live: String, generation: Int?) {
+            sideAgentChats[live] = Triple(dashboard, profile, stored)
+            socket.call(method, buildJsonObject { put("session_id", live); put("text", text) }, expectedGeneration = generation)
+        }
+        val live = liveIdFor(id)
+        try {
+            start(live, null)
+        } catch (error: RpcError) {
+            if (!SessionAuthority.isSubscriptionRequired(error)) throw error
+            // As `promptSubmit`: resume on the same socket generation, then once more.
+            val generation = socket.openedGeneration.takeIf { it >= 0 }
+            val resumed = resumeForSubscription(stored, profile, generation) ?: throw error
+            start(resumed.ids.live?.takeIf { it.isNotBlank() } ?: live, generation)
+        }
+    }
+
+    /**
+     * The note to save for a side agent's answer and the dashboard it belongs
+     * to, so it reaches its chat even when that has left the screen.
+     */
+    fun sideAgentNote(event: StreamEvent.SideAgentComplete): Pair<String, LocalChatNote>? {
+        val (dashboard, profile, stored) = sideAgentChats[event.sessionId] ?: return null
+        val now = System.currentTimeMillis() / 1000.0
+        return dashboard to LocalChatNote(event.noteId, profile, stored, now, event.note)
     }
 
     /** `session.control.read {session_id (LIVE)}`: the chat's goal, loop and heartbeat. */

@@ -374,6 +374,14 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
         return slashCatalogResult
     }
 
+    var startSideAgentError: Throwable? = null
+    val sideAgentCalls = mutableListOf<Triple<String, Boolean, String>>()   // (id, btw, text)
+
+    override suspend fun startSideAgent(id: String, btw: Boolean, text: String) {
+        sideAgentCalls += Triple(id, btw, text)
+        startSideAgentError?.let { throw it }
+    }
+
     override suspend fun slashExec(id: String, command: String): SlashExecResult {
         slashExecCalls += id to command
         slashExecHandler?.let { return it(id, command) }

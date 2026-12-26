@@ -26,6 +26,7 @@ import app.conduit.android.data.FileOutboxStorage
 import app.conduit.android.data.HermesInboxStore
 import app.conduit.android.data.LocalChatNote
 import app.conduit.android.data.LocalChatNoteStore
+import app.conduit.android.data.SessionAuthority
 import app.conduit.android.data.ModelInfo
 import app.conduit.android.data.ModelQuickPick
 import app.conduit.android.data.OutboxStatus
@@ -2365,6 +2366,25 @@ class ChatViewModel(
         _composer.value = ""
         refreshSuggestions("")
         viewModelScope.launch {
+            // Through slash.exec a side agent's answer is printed after the call returned
+            // and never reaches the chat (iOS `AppState+SlashCommands.swift:396`).
+            if (slash.name in setOf("btw", "background", "bg") && slash.argument.isNotBlank()) {
+                val btw = slash.name == "btw"
+                try {
+                    connection.startSideAgent(target, btw, slash.argument)
+                    return@launch appendSlashNote(
+                        if (btw) tr("Answering from a snapshot of this chat. The answer will appear here.")
+                        else tr("Started in the background. The answer will appear here."),
+                    )
+                } catch (t: CancellationException) {
+                    throw t
+                } catch (t: Throwable) {
+                    // A host without the method answers on the slash path below.
+                    if (t !is RpcError || !SessionAuthority.isUnknownMethod(t)) {
+                        return@launch appendSlashNote(trf("⚠️ Command failed: %s", dashboardErrorMessage(t)))
+                    }
+                }
+            }
             var command = slash.cleaned
             for (depth in 0..MAX_SLASH_ALIAS_DEPTH) {
                 val result = try {
