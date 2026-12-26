@@ -2375,9 +2375,9 @@ class ChatViewModel(
                         if (btw) tr("Answering from a snapshot of this chat. The answer will appear here.")
                         else tr("Started in the background. The answer will appear here."),
                     )
-                } catch (t: CancellationException) {
-                    throw t
                 } catch (t: Throwable) {
+                    // No answer in time is a CancellationException too, but the user still has to hear of it.
+                    if (t is CancellationException && t !is TimeoutCancellationException) throw t
                     // A host without the method answers on the slash path below.
                     if (t !is RpcError || !SessionAuthority.isUnknownMethod(t)) {
                         return@launch appendSlashNote(trf("⚠️ Command failed: %s", dashboardErrorMessage(t)))

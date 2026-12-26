@@ -1294,6 +1294,24 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `a side agent Hermes never answers says so`() = runTest {
+        val conn = FakeConnection()
+        // What a call throws when no answer comes: a CancellationException by type.
+        conn.startSideAgentError = runCatching {
+            kotlinx.coroutines.withTimeout(1) { kotlinx.coroutines.awaitCancellation() }
+        }.exceptionOrNull()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.send("/btw why?")
+        advanceUntilIdle()
+
+        assertTrue(conn.slashExecCalls.isEmpty())
+        val note = vm.state.value.messages.single().text
+        assertTrue(note, note.startsWith("⚠️ Command failed: "))
+    }
+
+    @Test
     fun `side agent notes and answers leave a streaming reply in one piece and show once`() = runTest {
         val conn = FakeConnection()
         val vm = ChatViewModel(conn, ids)
