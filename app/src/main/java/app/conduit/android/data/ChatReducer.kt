@@ -167,15 +167,12 @@ object ChatReducer {
             return replaceMessage(s, i, updated) to updated
         }
         val row = ChatMessage(id, Role.System, notice.text, timestamp = nowSeconds, displayKind = notice.displayKind, detail = notice.detail)
-        return appendNote(s, row) to row
-    }
-
-    /** Appends a note row, keeping a streaming reply last so its next words still land on it. */
-    private fun appendNote(s: ChatState, row: ChatMessage): ChatState {
-        val last = s.messages.lastOrNull()
-        return s.copy(
-            messages = if (s.streaming && last?.role == Role.Assistant) s.messages.dropLast(1) + row + last else s.messages + row,
-        )
+        val nextMessages = if (s.streaming && s.messages.lastOrNull()?.role == Role.Assistant) {
+            s.messages.dropLast(1) + row + s.messages.last()
+        } else {
+            s.messages + row
+        }
+        return s.copy(messages = nextMessages) to row
     }
 
     /** Removes transcript rows matching [ids], returning [s] unchanged if none matched. */
@@ -231,8 +228,17 @@ object ChatReducer {
             text = text,
             timestamp = System.currentTimeMillis() / 1000.0,
         )
-        return appendNote(s, msg)
+        return s.copy(messages = s.messages + msg)
     }
+
+    /**
+     * The row the turn writes to. Local `slash-` notes stay below it, as on
+     * iOS, without ending the reply above them.
+     */
+    private fun turnTailIndex(messages: List<ChatMessage>): Int =
+        messages.indexOfLast { it.role != Role.System || !it.id.startsWith("slash-") }
+
+    fun turnTail(messages: List<ChatMessage>): ChatMessage? = messages.getOrNull(turnTailIndex(messages))
 
     // --- turn timer ---
 
@@ -615,12 +621,13 @@ object ChatReducer {
         error: String? = s.error,
         clearApproval: Boolean = false,
     ): ChatState {
-        val last = s.messages.lastOrNull()
+        val idx = turnTailIndex(s.messages)
+        val last = s.messages.getOrNull(idx)
         val settledMessages = when {
             last == null || last.role != Role.Assistant -> s.messages
-            last.isEmptyAssistantShell() -> s.messages.dropLast(1)
-            last.tools.any { !it.done } -> s.messages.dropLast(1) +
-                last.copy(tools = last.tools.map { if (it.done) it else it.copy(done = true) })
+            last.isEmptyAssistantShell() -> s.messages - last
+            last.tools.any { !it.done } ->
+                replaceMessage(s, idx, last.copy(tools = last.tools.map { if (it.done) it else it.copy(done = true) })).messages
             else -> s.messages
         }
         return s.copy(
@@ -643,12 +650,13 @@ object ChatReducer {
      * gives its steps rows of their own, `ChatView.swift:1649-1675`).
      */
     private fun startStreaming(s: ChatState, turnId: String?): ChatState {
-        if (continuesTurn(s, turnId) && s.messages.lastOrNull()?.role == Role.Assistant) {
+        val last = turnTail(s.messages)
+        if (continuesTurn(s, turnId) && last?.role == Role.Assistant) {
             return s.copy(
                 streaming = true,
                 busy = true,
                 turnId = turnId ?: s.turnId,
-                segmentBase = s.messages.last().text.length,
+                segmentBase = last.text.length,
             )
         }
         val msg = ChatMessage(id = newLiveId(s.messages), role = Role.Assistant, text = "", timestamp = System.currentTimeMillis() / 1000.0)
@@ -678,14 +686,14 @@ object ChatReducer {
      * turn's segment after its tool steps continues the same message (the
      * steps stay on it), rather than a bubble of its own.
      */
-    private fun ensureStreaming(s: ChatState, turnId: String?): ChatState = when {
-        s.streaming && s.messages.lastOrNull()?.role == Role.Assistant -> s
-        continuesTurn(s, turnId) && s.messages.lastOrNull()?.role == Role.Assistant -> s.copy(
-            streaming = true,
-            segmentBase = s.messages.last().text.length,
-            turnId = turnId ?: s.turnId,
-        )
-        else -> startStreaming(s, turnId)
+    private fun ensureStreaming(s: ChatState, turnId: String?): ChatState {
+        val last = turnTail(s.messages)
+        return when {
+            last?.role != Role.Assistant -> startStreaming(s, turnId)
+            s.streaming -> s
+            continuesTurn(s, turnId) -> s.copy(streaming = true, segmentBase = last.text.length, turnId = turnId ?: s.turnId)
+            else -> startStreaming(s, turnId)
+        }
     }
 
     private fun messageDelta(s: ChatState, text: String, turnId: String?): ChatState {
@@ -705,11 +713,11 @@ object ChatReducer {
 
     private fun messageComplete(s: ChatState, e: StreamEvent.MessageComplete): ChatState {
         var msgs = s.messages
-        val last = msgs.lastOrNull()
+        val idx = turnTailIndex(msgs)
+        val last = msgs.getOrNull(idx)
         if (s.streaming && last?.role == Role.Assistant) {
             // A segment's final words replace what it streamed; words from an
             // earlier segment of the same turn stay above them.
-            val idx = msgs.lastIndex
             val previous = last!!.text.take(s.segmentBase.coerceIn(0, last.text.length))
             val text = when (val content = e.content) {
                 null -> last.text
@@ -721,7 +729,7 @@ object ChatReducer {
             if (s.turnId != null && last?.role == Role.Assistant) {
                 // The turn's words after a step whose own completion carried none.
                 msgs = msgs.toMutableList().also {
-                    it[it.lastIndex] = last.copy(text = joinSegments(last.text, e.content))
+                    it[idx] = last.copy(text = joinSegments(last.text, e.content))
                 }
             } else if (last?.role != Role.Assistant || last.text != e.content) {
                 // Not streaming + content: append a new assistant message;
@@ -789,14 +797,10 @@ object ChatReducer {
 
     // --- helpers ---
 
-    /** Apply [f] to the current streaming assistant message (last message). */
+    /** Apply [f] to the current streaming assistant message (the turn's tail). */
     private fun updateLastAssistant(s: ChatState, f: (ChatMessage) -> ChatMessage): ChatState {
-        val msgs = s.messages
-        if (msgs.isEmpty()) return s
-        val idx = msgs.lastIndex
-        val list = msgs.toMutableList()
-        list[idx] = f(list[idx])
-        return s.copy(messages = list)
+        val idx = turnTailIndex(s.messages)
+        return if (idx < 0) s else replaceMessage(s, idx, f(s.messages[idx]))
     }
 
     private fun newLiveId(messages: List<ChatMessage>): String =

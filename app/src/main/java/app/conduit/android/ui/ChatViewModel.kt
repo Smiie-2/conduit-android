@@ -118,10 +118,9 @@ import java.util.Base64
 import java.util.UUID
 import okhttp3.OkHttpClient
 
-/** Compression may append local notes below the reply without advancing the host transcript. */
+/** Local notes may sit below the reply without advancing the host transcript. */
 internal fun List<ChatMessage>.replyAtEnd(): ChatMessage? =
-    lastOrNull { it.role != Role.System || !it.id.startsWith("slash-compress-") }
-        ?.takeIf { it.role == Role.Assistant }
+    ChatReducer.turnTail(this)?.takeIf { it.role == Role.Assistant }
 
 /**
  * The open chat's context window and prompt cache, for the composer's ring
@@ -3498,12 +3497,12 @@ class ChatViewModel(
                 else -> Unit
             }
             if (released is StreamEvent.MessageComplete) {
-                val tail = next.messages.lastOrNull()
+                val tail = ChatReducer.turnTail(next.messages)
                 completedReply = when {
                     source !is ChatSource.Stored || ids.stored.isBlank() || tail?.role != Role.Assistant ||
                         tail.text.isBlank() ||
                         released.status == "interrupted" || released.status == "error" -> null
-                    previous.streaming || tail != previous.messages.lastOrNull() ->
+                    previous.streaming || tail != ChatReducer.turnTail(previous.messages) ->
                         CompletedReply(ids.stored, tail.id, tail.text)
                     else -> completedReply
                 }
@@ -3514,7 +3513,7 @@ class ChatViewModel(
                     tail.reasoning.isNullOrBlank() &&
                     tail.clarify == null
                 ) {
-                    next = next.copy(messages = next.messages.dropLast(1))
+                    next = next.copy(messages = next.messages - tail)
                 }
             }
         }

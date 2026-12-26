@@ -1315,7 +1315,7 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            listOf("Answering from a snapshot of this chat. The answer will appear here.", "[btw]\nbecause", "Working on it"),
+            listOf("Working on it", "Answering from a snapshot of this chat. The answer will appear here.", "[btw]\nbecause"),
             vm.state.value.messages.map { it.text },
         )
     }

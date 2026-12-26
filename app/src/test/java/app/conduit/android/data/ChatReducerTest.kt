@@ -10,6 +10,7 @@ import app.conduit.android.proto.Parse
 import app.conduit.android.proto.Role
 import app.conduit.android.proto.StreamEvent
 import app.conduit.android.proto.ToolStep
+import app.conduit.android.ui.replyAtEnd
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -33,6 +34,54 @@ class ChatReducerTest {
     private fun assistant(text: String, id: String = "a1") = ChatMessage(id = id, role = Role.Assistant, text = text)
 
     // --- plan Task 4 base behaviors ---
+
+    private fun texts(s: ChatState) = s.messages.map { it.text }
+
+    private fun sideAnswer() =
+        StreamEvent.SideAgentComplete(LIVE, btw = true, taskId = "t1", text = "because")
+
+    @Test
+    fun `notes stay at the bottom while the reply above streams and completes`() {
+        var s = reduce(empty, StreamEvent.MessageStart(LIVE, turnId = "turn"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "Working", turnId = "turn"))
+        s = ChatReducer.systemNote(s, "asked", "slash-1")
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, " on", turnId = "turn"))
+        s = reduce(s, sideAnswer())
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, " it", turnId = "turn"))
+        assertEquals(listOf("Working on it", "asked", "[btw]\nbecause"), texts(s))
+        assertTrue(s.streaming)
+
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, "m1", "Working on it."))
+        assertEquals(listOf("Working on it.", "asked", "[btw]\nbecause"), texts(s))
+        assertEquals("m1", s.messages.first().id)
+        assertEquals("m1", s.messages.replyAtEnd()?.id)
+        assertFalse(s.streaming)
+    }
+
+    @Test
+    fun `a note between two segments of a turn leaves them in one reply`() {
+        var s = reduce(empty, StreamEvent.MessageStart(LIVE, turnId = "turn"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "First", turnId = "turn"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, null, "First"))
+        s = ChatReducer.systemNote(s, "asked", "slash-1")
+        s = reduce(s, StreamEvent.MessageStart(LIVE, turnId = "turn"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "Second", turnId = "turn"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, null, "Second"))
+
+        assertEquals(listOf("First\n\nSecond", "asked"), texts(s))
+    }
+
+    @Test
+    fun `a turn that ends under a note settles its own reply`() {
+        val started = reduce(empty, StreamEvent.MessageStart(LIVE))
+        val empty = reduce(ChatReducer.systemNote(started, "asked", "slash-1"), StreamEvent.Interrupted(LIVE))
+        assertEquals(listOf("asked"), texts(empty))
+
+        var s = reduce(started, StreamEvent.ToolStart(LIVE, "terminal", null, "c1"))
+        s = ChatReducer.systemNote(s, "asked", "slash-1")
+        s = reduce(s, StreamEvent.Interrupted(LIVE))
+        assertTrue(s.messages.first().tools.single().done)
+    }
 
     @Test
     fun `start then deltas then complete content replaces streamed text with one assistant pong`() {

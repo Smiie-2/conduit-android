@@ -963,8 +963,8 @@ fun ChatScreen(
             .build()
     }
 
-    val streamingId = if (state.streaming) state.messages.lastOrNull()?.id else null
-    val showWorkingTail = state.busy && (state.messages.lastOrNull()?.role != Role.Assistant || streamingId == null)
+    val streamingId = if (state.streaming) ChatReducer.turnTail(state.messages)?.id else null
+    val showWorkingTail = state.busy && (ChatReducer.turnTail(state.messages)?.role != Role.Assistant || streamingId == null)
     val turnStartedAtMillis = remember(state.messages) { ChatReducer.turnStartMillis(state.messages) }
 
     val density = LocalDensity.current
