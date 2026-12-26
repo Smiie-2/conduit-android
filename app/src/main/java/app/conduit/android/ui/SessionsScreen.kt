@@ -146,8 +146,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -183,6 +187,7 @@ import app.conduit.android.data.NeedsYouKind
 import app.conduit.android.data.NeedsYouStore
 import app.conduit.android.data.ProfileConfigSchema
 import app.conduit.android.data.ProfileSettingsPage
+import app.conduit.android.data.SessionContentSearch
 import app.conduit.android.data.SessionManagement
 import app.conduit.android.data.SessionSource
 import app.conduit.android.data.SessionSubtitle
@@ -1264,6 +1269,8 @@ fun SessionsScreen(
                                             profilePictures = profilePictures,
                                             projects = projects,
                                             searchQuery = searchQuery,
+                                            contentSearch = viewModel.contentSearch.collectAsStateWithLifecycle().value,
+                                            onSearchContent = viewModel::searchContent,
                                             searchExpanded = searchExpanded,
                                             localFilter = localFilter,
                                             needsYouCount = totalNeedsYou,
@@ -2038,6 +2045,8 @@ internal fun V2ChatsTab(
     onClearError: () -> Unit,
     offersDesktop: Boolean,
     onRetireDesktopOffer: () -> Unit,
+    contentSearch: ContentSearch = ContentSearch(),
+    onSearchContent: (String) -> Unit = {},
 ) {
     val bottomChrome = LocalShellBottomChrome.current
     val bottomPadding = maxOf(bottomChrome + 16.dp, 96.dp)
@@ -2175,6 +2184,8 @@ internal fun V2ChatsTab(
             return@Column
         }
 
+        LaunchedEffect(searchQuery, state.currentProfile) { onSearchContent(searchQuery) }
+
         PullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = onRefresh,
@@ -2230,8 +2241,30 @@ internal fun V2ChatsTab(
             val needsApproval: (SessionSummary) -> Boolean = { session ->
                 (activeProfileNeedsApproval && session.hasUnreadActivity) || session.id in waitingSessionIds
             }
-            val chatRow: @Composable (SessionSummary, Boolean, String?) -> Unit = { session, pinned, category ->
+            // Only the answer to what the field and the profile strip say now.
+            val content = contentSearch.takeIf {
+                it.profile == state.currentProfile && it.query == SessionContentSearch.searchableQuery(searchQuery)
+            } ?: ContentSearch()
+            val contentRows = SessionContentSearch.rows(
+                hits = content.hits,
+                listed = pinnedRows + recentRows,
+                known = state.known,
+                allowed = if (!isFilterActive) {
+                    null
+                } else if (localFilter == LocalChatFilter.Pinned) {
+                    state.pinnedAll.filter { state.sources.isEmpty() || it.chatSource in state.sources }
+                } else {
+                    (state.pinned + state.searched).filter {
+                        localFilter != LocalChatFilter.Unread || it.unread == true
+                    }
+                },
+                hiddenIds = state.searchHidden,
+            )
+            val showContent = content.searching || contentRows.isNotEmpty()
+
+            val chatRow: @Composable (SessionSummary, Boolean, String?, AnnotatedString?) -> Unit = { session, pinned, category, snippet ->
                 SessionRowWithMenu(
+                    snippet = snippet,
                     session = session,
                     pinned = pinned,
                     done = session.id in state.doneIds,
@@ -2284,7 +2317,7 @@ internal fun V2ChatsTab(
                 }
 
                 if (pinnedRows.isEmpty() && recentRows.isEmpty()) {
-                    item(key = "empty-chats") {
+                    if (!showContent) item(key = "empty-chats") {
                         if (state.loading) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
@@ -2365,14 +2398,14 @@ internal fun V2ChatsTab(
                         }
                         if (!pinnedCollapsed) {
                             items(items = pinnedRows, key = { "pinned-${it.id}" }) { session ->
-                                chatRow(session, true, null)
+                                chatRow(session, true, null, null)
                             }
                         }
                     }
 
                     if (state.filter.isProgress || localFilter != LocalChatFilter.None) {
                         items(items = recentRows, key = { "flat-${it.id}" }) { session ->
-                            chatRow(session, session.id in state.pinnedIds || session.pinned, state.categoryOf(session))
+                            chatRow(session, session.id in state.pinnedIds || session.pinned, state.categoryOf(session), null)
                         }
                     } else {
                         // A search or a filter looks chats up, so it lists every match by day. A source
@@ -2400,7 +2433,7 @@ internal fun V2ChatsTab(
                                 }
                                 if (!isCollapsed) {
                                     items(items = sessions, key = { "${section.key}-${it.id}" }) { session ->
-                                        chatRow(session, false, state.categoryOf(session))
+                                        chatRow(session, false, state.categoryOf(session), null)
                                     }
                                 }
                             }
@@ -2428,7 +2461,7 @@ internal fun V2ChatsTab(
                                 )
                             }
                             items(items = listed, key = { "category-${heading.id}-${it.id}" }) { session ->
-                                chatRow(session, false, null)
+                                chatRow(session, false, null, null)
                             }
                             if (!folded && heading.items.size > CategorizedChats.PREVIEW_COUNT) {
                                 item(key = "category-more-${heading.id}") {
@@ -2448,6 +2481,51 @@ internal fun V2ChatsTab(
                             }
                         }
                         days(lists.below)
+                    }
+                }
+
+                if (showContent) {
+                    item(key = "header-in-messages") {
+                        ConduitSectionHeader(
+                            title = tr("In messages"),
+                            trailing = if (content.searching) {
+                                {
+                                    val searching = tr("Searching messages")
+                                    CircularProgressIndicator(
+                                        color = ConduitColors.Accent,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(14.dp).semantics { contentDescription = searching },
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                    items(items = contentRows, key = { "content-${it.openId}" }) { row ->
+                        val match = SpanStyle(fontWeight = FontWeight.SemiBold, color = ConduitColors.Accent)
+                        val snippet = buildAnnotatedString {
+                            row.hit.snippet.forEach { run ->
+                                if (run.match) withStyle(match) { append(run.text) } else append(run.text)
+                            }
+                        }
+                        val listed = row.session
+                        if (listed != null) {
+                            val pinned = listed.id in state.pinnedIds || listed.pinned
+                            chatRow(listed.copy(title = row.title), pinned, null, snippet)
+                        } else {
+                            // A chat the app hasn't listed can only be opened.
+                            SessionRow(
+                                session = SessionSummary(
+                                    id = row.openId, title = row.title, preview = null, updatedAt = null,
+                                    profile = state.currentProfile, archived = false,
+                                ),
+                                done = false,
+                                onClick = { onOpenChat(row.openId, state.currentProfile) },
+                                onLongClick = null,
+                                snippet = snippet,
+                            )
+                        }
                     }
                 }
 
@@ -3105,6 +3183,7 @@ private fun SessionRowWithMenu(
     /** Offers Mute, Reorder pinned chats and Category, which only one profile's own list has. */
     managesList: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
+    snippet: AnnotatedString? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var muteMenuOpen by remember { mutableStateOf(false) }
@@ -3126,6 +3205,7 @@ private fun SessionRowWithMenu(
             showSubtitle = showSubtitle,
             leading = leading,
             category = category,
+            snippet = snippet,
         )
         ConduitDropdownMenu(
             expanded = menuOpen,
@@ -3334,11 +3414,13 @@ internal fun SessionRow(
     /** The category the chat is filed under, named before the preview. */
     category: String? = null,
     showDivider: Boolean = true,
+    /** What a message search matched: two lines of it replace the preview, even with previews off. */
+    snippet: AnnotatedString? = null,
 ) {
     val context = LocalContext.current
     // Callers without the setting (Projects) still honour it: the pick is
     // Compose state, read here so the row redraws when it flips (issue #150).
-    val showPreviewLine = showSubtitle && AppearanceSettings.showChatPreview
+    val showPreviewLine = snippet != null || showSubtitle && AppearanceSettings.showChatPreview
     val preview = subtitle?.takeIf { it.isNotBlank() }
         ?: session.lastMessagePreview?.takeIf { it.isNotBlank() }
         ?: session.preview?.takeIf { it.isNotBlank() }
@@ -3496,10 +3578,10 @@ internal fun SessionRow(
                         }
                         if (showPreviewLine) {
                             Text(
-                                text = preview ?: tr("No messages yet"),
+                                text = snippet ?: AnnotatedString(preview ?: tr("No messages yet")),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ConduitColors.TextPrimary.copy(alpha = if (done) 0.35f else 0.54f),
-                                maxLines = 1,
+                                maxLines = if (snippet == null) 1 else 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )

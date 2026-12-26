@@ -781,6 +781,7 @@
     <string name="l_367d5cc5d9ae" formatted="false">"此 Hermes 還不能編輯已儲存的項目。請更新 Hermes，或移除此項目後重新加入。"</string>
     <string name="l_368940f8731a" formatted="false">"用一句話說明這個房間的用途"</string>
     <string name="l_36902b6e0f20" formatted="false">"因為好評"</string>
+    <string name="l_36a3d784ec66" formatted="false">"正在搜尋訊息"</string>
     <string name="l_36b7ef64b255" formatted="false">"改為來電提醒"</string>
     <string name="l_36bae31694f8" formatted="false">"帳號"</string>
     <string name="l_36c22cd09cda" formatted="false">"已儲存的地點（%s/%s）"</string>
@@ -1238,6 +1239,7 @@
     <string name="l_56a2285c5b11" formatted="false">"正在儲存…"</string>
     <string name="l_56a67618e15f" formatted="false">"已下載的 APK 為空"</string>
     <string name="l_56b71e89fb10" formatted="false">"影片"</string>
+    <string name="l_56c6d2a91e9f" formatted="false">"訊息中"</string>
     <string name="l_56d09ffccda0" formatted="false">"需要你 · %s"</string>
     <string name="l_56de5a7cb29e" formatted="false">"正在鎖定你的回答…"</string>
     <string name="l_56e2f5d3634e" formatted="false">"稍後"</string>
@@ -2816,6 +2818,7 @@
     <string name="l_c967ecb1b6b7" formatted="false">"%s 為你準備了一項變更"</string>
     <string name="l_c974717e8c1c" formatted="false">"拷貝行"</string>
     <string name="l_c988de3ea620" formatted="false">"%s檔案遺失"</string>
+    <string name="l_c99407b80c96" formatted="false">"未命名的對話"</string>
     <string name="l_c995dfa3b4a5" formatted="false">"使用瀏覽器登入"</string>
     <string name="l_c9984b3f32c9" formatted="false">"使用伺服器本地時間"</string>
     <string name="l_c9991691da11" formatted="false">"cron 運算式，或 Hermes 能辨識的片語，例如 every 2h 或 weekdays at 9am。"</string>

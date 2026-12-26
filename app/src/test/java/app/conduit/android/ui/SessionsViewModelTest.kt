@@ -1,5 +1,9 @@
 package app.conduit.android.ui
 
+import kotlinx.serialization.json.jsonObject
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
 import app.conduit.android.data.BotWorkDiskCache
 import app.conduit.android.data.BotWorkSnapshot
 import app.conduit.android.data.BotWorkStore
@@ -83,6 +87,143 @@ class SessionsViewModelTest {
             sessionsResult = rows
             saved = store.load()
         }
+
+    // --- content search ---
+
+    private fun found(vararg ids: String) = Json.parseToJsonElement(
+        """{"results":[${ids.joinToString(",") { """{"session_id":"$it","snippet":"bins"}""" }}]}""",
+    ).jsonObject
+
+    private fun SessionsViewModel.hitIds() = contentSearch.value.hits.map { it.sessionId }
+
+    @Test
+    fun `typing fast sends one content search, 300 ms after the last key`() = runTest {
+        val conn = connection().apply { searchHandler = { _, _ -> found("a") } }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+        vm.searchContent("re")
+        assertTrue(vm.contentSearch.value.searching)
+        advanceTimeBy(200)
+        vm.searchContent("recy")
+        advanceTimeBy(299)
+        runCurrent()
+        assertEquals(emptyList<Pair<String, String>>(), conn.searchCalls)
+        advanceUntilIdle()
+        assertEquals(listOf("recy" to "default"), conn.searchCalls)
+        assertEquals(listOf("a"), vm.hitIds())
+        assertFalse(vm.contentSearch.value.searching)
+        // The same words again ask nothing, and one letter clears.
+        vm.searchContent("recy ")
+        advanceUntilIdle()
+        assertEquals(1, conn.searchCalls.size)
+        vm.searchContent("r")
+        assertEquals(emptyList<String>(), vm.hitIds())
+    }
+
+    @Test
+    fun `a late answer never shows under a newer query`() = runTest {
+        val late = CompletableDeferred<Unit>()
+        val conn = connection().apply {
+            searchHandler = { query, _ ->
+                // The request is already out, so cancelling doesn't stop its answer.
+                if (query == "old") withContext(NonCancellable) { late.await() }
+                found(query)
+            }
+        }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+        vm.searchContent("old")
+        advanceUntilIdle()
+        vm.searchContent("new")
+        assertEquals(emptyList<String>(), vm.hitIds())
+        advanceUntilIdle()
+        late.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("new", vm.contentSearch.value.query)
+        assertEquals(listOf("new"), vm.hitIds())
+    }
+
+    @Test
+    fun `a profile switch searches the new profile and drops the old one's late answer`() = runTest {
+        val late = CompletableDeferred<Unit>()
+        val conn = connection().apply {
+            searchHandler = { _, profile ->
+                if (profile == "default") withContext(NonCancellable) { late.await() }
+                found("of-$profile")
+            }
+        }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        vm.switchProfile("alpha")
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        late.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("bin" to "default", "bin" to "alpha"), conn.searchCalls)
+        assertEquals("alpha", vm.contentSearch.value.profile)
+        assertEquals(listOf("of-alpha"), vm.hitIds())
+    }
+
+    @Test
+    fun `an older Hermes is asked once until reconnect, without an error`() = runTest {
+        for (status in listOf(404, 405, 410, 200)) {
+            val conn = connection().apply {
+                // 200: the path answered with something that isn't a search.
+                searchHandler = { _, _ ->
+                    if (status != 200) throw DashboardHttpException(status, "Not Found")
+                    Json.parseToJsonElement("{}").jsonObject
+                }
+            }
+            val vm = SessionsViewModel(conn, store)
+            advanceUntilIdle()
+            vm.searchContent("bin")
+            advanceUntilIdle()
+            vm.searchContent("bins")
+            advanceUntilIdle()
+            assertEquals("status $status", 1, conn.searchCalls.size)
+            assertFalse(vm.contentSearch.value.searching)
+            assertNull(vm.state.value.error)
+
+            conn.emitReconnected()
+            advanceUntilIdle()
+            vm.searchContent("bins")
+            advanceUntilIdle()
+            assertEquals("status $status", 2, conn.searchCalls.size)
+        }
+    }
+
+    @Test
+    fun `a failed content search is silent and may be asked again`() = runTest {
+        val conn = connection().apply { searchHandler = { _, _ -> throw DashboardHttpException(500, "Search failed") } }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        assertFalse(vm.contentSearch.value.searching)
+        assertNull(vm.state.value.error)
+        vm.searchContent("bin")
+        advanceUntilIdle()
+        assertEquals(2, conn.searchCalls.size)
+    }
+
+    @Test
+    fun `chats the list hides are named so search can't bring them back`() = runTest {
+        val rows = fixtureSessions().filterNot { SessionManagement.isCron(it) }.take(3)
+        val (archived, deleted) = rows
+        val workStore = BotWorkStore()
+        workStore.setSnapshot(BotWorkSnapshot(profile = "default", policy = "lookups", knownSessionIds = setOf("ws-1")))
+        val vm = SessionsViewModel(connection(rows), store, botWorkStore = workStore)
+        advanceUntilIdle()
+        vm.archive(archived)
+        advanceUntilIdle()
+        vm.delete(deleted)
+        advanceUntilIdle()
+        val hidden = vm.state.value.searchHidden
+        assertTrue(hidden.containsAll(listOf(archived.id, deleted.id, "ws-1")))
+        assertFalse(rows[2].id in hidden)
+    }
 
     // --- listing ---
     @Test

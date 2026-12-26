@@ -16,10 +16,12 @@ import app.conduit.android.data.FeedOrder
 import app.conduit.android.data.HiddenChatSources
 import app.conduit.android.data.NotifierPluginCapabilities
 import app.conduit.android.data.PinnedChatOrders
+import app.conduit.android.data.SessionContentSearch
 import app.conduit.android.data.SessionManagement
 import app.conduit.android.data.SessionSource
 import app.conduit.android.data.SessionsFilter
 import app.conduit.android.data.chatSource
+import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.SessionSummary
@@ -30,6 +32,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +68,10 @@ data class SessionsUiState(
     val hiddenSources: Set<SessionSource> = emptySet(),
     /** The sources this profile has chats from. */
     val listedSources: Set<SessionSource> = emptySet(),
+    /** Every chat the list can show, scheduled runs included, whatever the filter. */
+    val known: List<SessionSummary> = emptyList(),
+    /** Chats the list hides: a content search must not bring them back. */
+    val searchHidden: Set<String> = emptySet(),
     val profiles: List<String> = emptyList(),
     val currentProfile: String = "default",
     val refreshing: Boolean = false,
@@ -95,6 +102,14 @@ data class SessionsUiState(
     val hideableSources: List<SessionSource>
         get() = SessionSource.entries.filter { it.canBeHidden && (it in listedSources || it in hiddenSources) }
 }
+
+/** Chats search inside messages: what Hermes found for [query] in [profile]'s chats. */
+data class ContentSearch(
+    val query: String? = null,
+    val profile: String = "",
+    val hits: List<app.conduit.android.data.ContentHit> = emptyList(),
+    val searching: Boolean = false,
+)
 
 /**
  * Sessions list: loads `sessions()` + `profiles()` and the Done marks,
@@ -146,6 +161,14 @@ class SessionsViewModel(
 
     private val _state = MutableStateFlow(SessionsUiState())
     val state: StateFlow<SessionsUiState> = _state.asStateFlow()
+
+    private val _contentSearch = MutableStateFlow(ContentSearch())
+    val contentSearch: StateFlow<ContentSearch> = _contentSearch.asStateFlow()
+    private var contentSearchJob: Job? = null
+    /** The (dashboard, profile, query) last asked for. */
+    private var contentSearchKey: Triple<String, String, String>? = null
+    /** The dashboard whose Hermes has no search route. */
+    private var unsearchableDashboard: String? = null
 
     private val sessionsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 64)
 
@@ -238,6 +261,8 @@ class SessionsViewModel(
         }
         viewModelScope.launch {
             connection.reconnected.collect {
+                // The host may have been updated: ask it again.
+                if (unsearchableDashboard != null) resetContentSearch()
                 profileSnapshots.clear()
                 reloadJob?.cancel()
                 reloadJob = launch { reloadInternal(includeProfiles = true, includePulse = true) }
@@ -445,6 +470,13 @@ class SessionsViewModel(
         val listed = SessionManagement.withoutSources(filtered, hidden - sources, order)
         val pinnedAll = SessionManagement.pinned(visible + visibleCron, order)
         val shown = SessionManagement.withoutSources(visible, hidden, order)
+        // A search hit names a chat by its tip or its lineage root, so both are hidden.
+        val pulseHome = pulseHomeChatId?.takeIf {
+            (pulseHomeProfile ?: "default").equals(_state.value.currentProfile, ignoreCase = true)
+        }
+        val unlisted = (rows + cronRows) - (visible + visibleCron).toSet()
+        val searchHidden = unlisted.flatMapTo(HashSet()) { it.pinIds } +
+            archivedIds + deletedIds + workstreamIds + listOfNotNull(pulseHome)
         _state.update {
             it.copy(
                 sessions = listed,
@@ -453,6 +485,8 @@ class SessionsViewModel(
                 pinnedAll = pinnedAll,
                 recent = SessionManagement.recent(listed, order),
                 searched = SessionManagement.recent(filtered, order),
+                known = visible + visibleCron,
+                searchHidden = searchHidden,
                 hiddenSources = hidden,
                 listedSources = visible.map { row -> row.chatSource }.toSet(),
                 homeChats = SessionManagement.homeChats(pinnedAll, shown, done),
@@ -571,7 +605,7 @@ class SessionsViewModel(
                     // undo the archive.
                     runCatching { connection.setPinned(session.id, pinned = false, profile = profile) }
                 }
-                archivedIds += session.id
+                archivedIds += session.pinIds
                 onChatCleared(profile, session.id, true)
                 dropRow(session.id)
                 reloadInternal(clearError = false)
@@ -590,7 +624,7 @@ class SessionsViewModel(
                 connection.deleteSession(session.id, profile)
                 cache?.removeTranscript(dashboardKey(), profile, session.id)
                 categoryStore?.forgetChat(session.pinIds, session.profile ?: profile, dashboard)
-                deletedIds += session.id
+                deletedIds += session.pinIds
                 onChatCleared(profile, session.id, true)
                 dropRow(session.id)
                 reloadInternal(clearError = false)
@@ -733,6 +767,49 @@ class SessionsViewModel(
     /** Clear the error shown over the list. */
     fun clearError() = _state.update { it.copy(error = null) }
 
+    /**
+     * Follows the Chats search field: asks Hermes for [raw] once typing
+     * pauses (iOS `SessionContentSearchModel`). A failure leaves the list's own
+     * matches and says nothing.
+     */
+    fun searchContent(raw: String) {
+        val dashboard = dashboardKey()
+        val profile = _state.value.currentProfile
+        val query = SessionContentSearch.searchableQuery(raw)?.takeIf { dashboard != unsearchableDashboard }
+        val key = query?.let { Triple(dashboard, profile, it) }
+        if (key != null && key == contentSearchKey) return
+        contentSearchKey = key
+        contentSearchJob?.cancel()
+        if (query == null) {
+            _contentSearch.value = ContentSearch()
+            return
+        }
+        _contentSearch.value = ContentSearch(query, profile, searching = true)
+        contentSearchJob = viewModelScope.launch {
+            delay(CONTENT_SEARCH_DEBOUNCE_MS)
+            val hits = try {
+                SessionContentSearch.hits(connection.searchSessions(query, profile), query)
+                    .also { ensureActive() }
+                    ?: null.also { unsearchableDashboard = dashboard }
+            } catch (t: Throwable) {
+                // A cancelled search, or a late answer, changes nothing.
+                ensureActive()
+                if (t is DashboardHttpException && t.status in listOf(404, 405, 410)) {
+                    unsearchableDashboard = dashboard
+                } else {
+                    contentSearchKey = null
+                }
+                null
+            }
+            _contentSearch.value = ContentSearch(query, profile, hits.orEmpty())
+        }
+    }
+
+    private fun resetContentSearch() {
+        searchContent("")
+        unsearchableDashboard = null
+    }
+
     /** Search current listed sessions while excluding unlisted workstreams. */
     fun searchSessions(query: String): List<SessionSummary> =
         SessionManagement.search(_state.value.sessions, query, botWorkStore?.allWorkstreamSessionIds().orEmpty())
@@ -864,6 +941,7 @@ class SessionsViewModel(
         reloadJob?.cancel()
         extrasJob?.cancel()
         hiddenSourcesSync?.cancel()
+        resetContentSearch()
         profileSnapshots.clear()
         pulseHomeLoaded = false
         pulseHomeChatId = null
@@ -1014,6 +1092,7 @@ class SessionsViewModel(
 
     companion object {
         const val RELOAD_DEBOUNCE_MS = 500L
+        const val CONTENT_SEARCH_DEBOUNCE_MS = 300L
         const val PROFILE_SWITCH_DEBOUNCE_MS = 150L
         const val PROFILE_CACHE_FRESH_MS = 5_000L
         const val HIDDEN_SOURCES_SYNC_DELAY_MS = 1_000L

@@ -1,0 +1,138 @@
+package app.conduit.android.ui
+
+import android.app.Application
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.conduit.android.data.AppStrings
+import app.conduit.android.data.Credentials
+import app.conduit.android.data.InMemoryCredentialStore
+import app.conduit.android.net.AuthMode
+import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.proto.SessionSummary
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Chats search's "In messages" section. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "w320dp-h900dp")
+class ContentSearchUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val connection = FakeConnection()
+    private val credentials = InMemoryCredentialStore().apply {
+        save(Credentials("http://127.0.0.1:9120", AuthMode.Token("t"), "default"))
+    }
+    private val opened = mutableListOf<Pair<String, String?>>()
+
+    @Before fun setUp() {
+        AppStrings.resolver = null
+    }
+
+    private fun chat(id: String, title: String) = SessionSummary(
+        id = id, title = title, preview = null, updatedAt = System.currentTimeMillis() / 1000.0,
+        profile = "default", archived = false,
+    )
+
+    private fun show(search: String, vararg rows: SessionSummary) {
+        connection.sessionsResult = rows.toList()
+        connection.saved = credentials.load()
+        val viewModel = SessionsViewModel(connection, credentials)
+        compose.setContent {
+            MaterialTheme {
+                val state by viewModel.state.collectAsState()
+                val contentSearch by viewModel.contentSearch.collectAsState()
+                V2ChatsTab(
+                    state = state,
+                    stripProfiles = listOf("default"),
+                    botsByName = emptyMap(),
+                    botStatuses = emptyMap(),
+                    needsYouItems = emptyList(),
+                    botPictures = emptyMap(),
+                    profilePictures = rememberBotPictures({ null }),
+                    projects = emptyList(),
+                    searchQuery = search,
+                    searchExpanded = false,
+                    localFilter = LocalChatFilter.None,
+                    needsYouCount = 0,
+                    inboxAvailable = false,
+                    inboxUnreadCount = 0,
+                    collapsedSections = emptySet(),
+                    onPickProfile = {},
+                    onOpenProfiles = {},
+                    onOpenDashboards = {},
+                    onSelectFilter = { _, _ -> },
+                    onSelectSources = {},
+                    onHideSources = {},
+                    onToggleSearch = {},
+                    onSearchChange = {},
+                    onOpenNeedsYou = {},
+                    onOpenInbox = {},
+                    onOpenGroups = {},
+                    onNewChat = {},
+                    onPulse = {},
+                    onProjects = {},
+                    onOpenCapabilities = {},
+                    onOpenWorkspace = {},
+                    onOpenArtifacts = {},
+                    onOpenScheduledJobs = {},
+                    onOpenReorderPinned = {},
+                    onToggleSection = {},
+                    categoryActions = ChatCategoryActions(onToggleFold = {}, onMove = { _, _, _ -> }, onPrompt = {}),
+                    onOpenChat = { id, profile -> opened += id to profile },
+                    onAction = { _, _ -> },
+                    onRefresh = {},
+                    onClearError = {},
+                    offersDesktop = false,
+                    onRetireDesktopOffer = {},
+                    contentSearch = contentSearch,
+                    onSearchContent = viewModel::searchContent,
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(400)
+        // The debounce is a coroutine delay on the main looper.
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS)
+        compose.waitForIdle()
+    }
+
+    private fun text(text: String) = compose.onNodeWithText(text, useUnmergedTree = true)
+    private fun count(text: String, expected: Int) =
+        compose.onAllNodesWithText(text, useUnmergedTree = true).assertCountEquals(expected)
+
+    @Test fun `a chat found by its messages shows under In messages and opens`() {
+        connection.searchHandler = { _, _ ->
+            Json.parseToJsonElement(
+                """{"results":[{"session_id":"tip","title":"Bin day","snippet":"put the >>>recycling<<< out"}]}""",
+            ).jsonObject
+        }
+        show("recycling", chat("a", "Groceries"))
+        text("In messages").assertExists()
+        text("put the recycling out").assertExists()
+        count("No matching chats", 0)
+        text("Bin day").performClick()
+        assertEquals(listOf<Pair<String, String?>>("tip" to "default"), opened)
+    }
+
+    @Test fun `an older Hermes keeps the title search and shows no error`() {
+        connection.searchHandler = { _, _ -> throw DashboardHttpException(404, "Not Found") }
+        show("groc", chat("a", "Groceries"))
+        text("Groceries").assertExists()
+        count("In messages", 0)
+        count("Not Found", 0)
+        assertEquals(listOf("groc" to "default"), connection.searchCalls)
+    }
+}

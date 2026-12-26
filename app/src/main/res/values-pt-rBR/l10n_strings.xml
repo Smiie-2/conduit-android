@@ -643,6 +643,7 @@
     <string name="l_367d5cc5d9ae" formatted="false">"Este Hermes ainda não consegue editar itens salvos. Atualize o Hermes, ou remova este e adicione-o de novo."</string>
     <string name="l_368940f8731a" formatted="false">"Para que serve esta sala, em uma linha"</string>
     <string name="l_36902b6e0f20" formatted="false">"Após polegares para cima"</string>
+    <string name="l_36a3d784ec66" formatted="false">"Buscando nas mensagens"</string>
     <string name="l_36b7ef64b255" formatted="false">"Uma chamada tocou no lugar"</string>
     <string name="l_36bae31694f8" formatted="false">"Contas"</string>
     <string name="l_36c7e588c385" formatted="false">"Arquivar automaticamente conversas paradas"</string>
@@ -1018,6 +1019,7 @@
     <string name="l_569e7263a58a" formatted="false">"O sandbox do bot precisa da imagem de desktop"</string>
     <string name="l_56a2285c5b11" formatted="false">"Salvando…"</string>
     <string name="l_56b71e89fb10" formatted="false">"Vídeos"</string>
+    <string name="l_56c6d2a91e9f" formatted="false">"Nas mensagens"</string>
     <string name="l_56d09ffccda0" formatted="false">"Precisa de você · %s"</string>
     <string name="l_56de5a7cb29e" formatted="false">"Registrando sua resposta…"</string>
     <string name="l_56e2f5d3634e" formatted="false">"Mais tarde"</string>
@@ -2289,6 +2291,7 @@
     <string name="l_c967ecb1b6b7" formatted="false">"%s tem uma alteração para você"</string>
     <string name="l_c974717e8c1c" formatted="false">"Copiar linha"</string>
     <string name="l_c988de3ea620" formatted="false">"Arquivo ausente %s"</string>
+    <string name="l_c99407b80c96" formatted="false">"Conversa sem título"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Usar o horário local do servidor"</string>
     <string name="l_c9991691da11" formatted="false">"Uma expressão cron ou uma frase que o Hermes entenda, como every 2h ou weekdays at 9am."</string>
     <string name="l_c9bc849a968f" formatted="false">"agora"</string>

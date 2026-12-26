@@ -817,6 +817,7 @@
     <string name="l_367d5cc5d9ae" formatted="false">"This Hermes can't edit saved items yet. Update Hermes, or remove this one and add it again."</string>
     <string name="l_368940f8731a" formatted="false">"What this room is for, in one line"</string>
     <string name="l_36902b6e0f20" formatted="false">"After thumbs up"</string>
+    <string name="l_36a3d784ec66" formatted="false">"Searching messages"</string>
     <string name="l_36b7ef64b255" formatted="false">"A call rang instead"</string>
     <string name="l_36bae31694f8" formatted="false">"Accounts"</string>
     <string name="l_36c22cd09cda" formatted="false">"Saved places (%s/%s)"</string>
@@ -1295,6 +1296,7 @@
     <string name="l_56a2285c5b11" formatted="false">"Saving…"</string>
     <string name="l_56a67618e15f" formatted="false">"Downloaded APK is empty"</string>
     <string name="l_56b71e89fb10" formatted="false">"Videos"</string>
+    <string name="l_56c6d2a91e9f" formatted="false">"In messages"</string>
     <string name="l_56d09ffccda0" formatted="false">"Needs you · %s"</string>
     <string name="l_56de5a7cb29e" formatted="false">"Locking your answer…"</string>
     <string name="l_56e2f5d3634e" formatted="false">"Later"</string>
@@ -2927,6 +2929,7 @@
     <string name="l_c967ecb1b6b7" formatted="false">"%s has a change for you"</string>
     <string name="l_c974717e8c1c" formatted="false">"Copy Line"</string>
     <string name="l_c988de3ea620" formatted="false">"File missing %s"</string>
+    <string name="l_c99407b80c96" formatted="false">"Untitled conversation"</string>
     <string name="l_c995dfa3b4a5" formatted="false">"Sign in with browser"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Use the server's local time"</string>
     <string name="l_c9991691da11" formatted="false">"A cron expression, or a phrase Hermes reads, like every 2h or weekdays at 9am."</string>

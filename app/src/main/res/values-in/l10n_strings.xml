@@ -619,6 +619,7 @@
     <string name="l_367d5cc5d9ae" formatted="false">"Hermes ini belum bisa mengedit item tersimpan. Perbarui Hermes, atau hapus item ini lalu tambahkan lagi."</string>
     <string name="l_368940f8731a" formatted="false">"Untuk apa ruang ini, dalam satu baris"</string>
     <string name="l_36902b6e0f20" formatted="false">"Setelah jempol ke atas"</string>
+    <string name="l_36a3d784ec66" formatted="false">"Mencari di pesan"</string>
     <string name="l_36b7ef64b255" formatted="false">"Panggilan berdering sebagai gantinya"</string>
     <string name="l_36bae31694f8" formatted="false">"Akun"</string>
     <string name="l_36c7e588c385" formatted="false">"Arsipkan otomatis chat yang tidak aktif"</string>
@@ -980,6 +981,7 @@
     <string name="l_569e7263a58a" formatted="false">"Sandbox bot memerlukan image desktop"</string>
     <string name="l_56a2285c5b11" formatted="false">"Menyimpan…"</string>
     <string name="l_56b71e89fb10" formatted="false">"Video"</string>
+    <string name="l_56c6d2a91e9f" formatted="false">"Dalam pesan"</string>
     <string name="l_56d09ffccda0" formatted="false">"Butuh kamu · %s"</string>
     <string name="l_56de5a7cb29e" formatted="false">"Mengunci jawaban Anda…"</string>
     <string name="l_56e2f5d3634e" formatted="false">"Nanti"</string>
@@ -2215,6 +2217,7 @@
     <string name="l_c967ecb1b6b7" formatted="false">"%s punya perubahan untuk Anda"</string>
     <string name="l_c974717e8c1c" formatted="false">"Salin Baris"</string>
     <string name="l_c988de3ea620" formatted="false">"File hilang %s"</string>
+    <string name="l_c99407b80c96" formatted="false">"Percakapan tanpa judul"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Gunakan waktu lokal server"</string>
     <string name="l_c9991691da11" formatted="false">"Ekspresi cron, atau frasa yang dipahami Hermes, seperti every 2h atau weekdays at 9am."</string>
     <string name="l_c9bc849a968f" formatted="false">"baru saja"</string>

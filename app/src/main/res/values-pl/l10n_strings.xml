@@ -655,6 +655,7 @@
     <string name="l_367d5cc5d9ae" formatted="false">"Ten Hermes nie potrafi jeszcze edytować zapisanych elementów. Zaktualizuj Hermesa albo usuń ten element i dodaj go ponownie."</string>
     <string name="l_368940f8731a" formatted="false">"Do czego służy ten pokój, w jednym zdaniu"</string>
     <string name="l_36902b6e0f20" formatted="false">"Po kciukach w górę"</string>
+    <string name="l_36a3d784ec66" formatted="false">"Przeszukiwanie wiadomości"</string>
     <string name="l_36b7ef64b255" formatted="false">"Zamiast tego zadzwonił telefon"</string>
     <string name="l_36bae31694f8" formatted="false">"Konta"</string>
     <string name="l_36c7e588c385" formatted="false">"Automatycznie archiwizuj nieaktywne czaty"</string>
@@ -1037,6 +1038,7 @@
     <string name="l_569e7263a58a" formatted="false">"Piaskownica bota wymaga obrazu z pulpitem"</string>
     <string name="l_56a2285c5b11" formatted="false">"Zapisywanie…"</string>
     <string name="l_56b71e89fb10" formatted="false">"Wideo"</string>
+    <string name="l_56c6d2a91e9f" formatted="false">"W wiadomościach"</string>
     <string name="l_56d09ffccda0" formatted="false">"Czeka na ciebie · %s"</string>
     <string name="l_56de5a7cb29e" formatted="false">"Zapisywanie odpowiedzi…"</string>
     <string name="l_56e2f5d3634e" formatted="false">"Później"</string>
@@ -2326,6 +2328,7 @@
     <string name="l_c967ecb1b6b7" formatted="false">"%s ma dla Ciebie zmianę"</string>
     <string name="l_c974717e8c1c" formatted="false">"Kopiuj wiersz"</string>
     <string name="l_c988de3ea620" formatted="false">"Brak pliku %s"</string>
+    <string name="l_c99407b80c96" formatted="false">"Rozmowa bez tytułu"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Użyj czasu lokalnego serwera"</string>
     <string name="l_c9991691da11" formatted="false">"Wyrażenie cron lub fraza zrozumiała dla Hermesa, np. every 2h albo weekdays at 9am."</string>
     <string name="l_c9bc849a968f" formatted="false">"teraz"</string>
