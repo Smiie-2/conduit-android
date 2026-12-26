@@ -2533,4 +2533,121 @@ class DirectHostPushWatcherTest {
         watcher.pollOnce()
         assertEquals(Triple(listOf("default", "chloe-fitness"), true, null), sweeps.last())
     }
+
+    /** A host clear log: answers `seq`, and `clears` only when asked for entries after one. */
+    private class ClearHost(var seq: Int, var clears: String = "", var status: Int? = null) {
+        val queries = mutableListOf<List<Pair<String, String>>>()
+        val cursors = mutableMapOf<String, Double>()
+        val events = mutableListOf<String>()
+
+        fun watcher() = DirectHostPushWatcher(
+            dashboard = DashboardRequest { _, path, _, query, _ ->
+                val body = when (path) {
+                    DirectHostPushWatcher.CLEARS_PATH -> {
+                        queries += query
+                        status?.let { throw DashboardHttpException(it, "no route") }
+                        val entries = if (query.isEmpty()) "" else clears
+                        """{"ok":true,"seq":$seq,"clears":[$entries]}"""
+                    }
+                    DirectHostPushWatcher.WAITING_PATH ->
+                        """{"waiting":[{"id":"apr-$seq","kind":"approval","session_ids":["s"]}],"replies":[],"now":4}"""
+                    else -> "{}"
+                }
+                Json.parseToJsonElement(body).jsonObject
+            },
+            activeProfile = { "work" },
+            isSignedIn = { true },
+            memory = DirectPollMemory(InMemoryPushStore()),
+            readReplyCursor = { cursors[it] },
+            writeReplyCursor = { key, value -> cursors[key] = value },
+            onAlert = { events += "alert" },
+            onClear = { profile, clear -> events += "clear $profile $clear" },
+        )
+
+        fun applied() = events.filter { it.startsWith("clear") }
+    }
+
+    @Test
+    fun `the first clear sweep only takes the newest seq`() = runBlocking {
+        val host = ClearHost(seq = 5, clears = """{"seq":5,"kind":"completion","session_ids":["s"]}""")
+        host.watcher().pollOnce()
+
+        assertEquals(listOf(emptyList<Pair<String, String>>()), host.queries)
+        assertEquals(emptyList<String>(), host.applied())
+    }
+
+    @Test
+    fun `later sweeps apply clears after the saved seq, also after a restart`() = runBlocking {
+        val host = ClearHost(seq = 5)
+        host.watcher().pollOnce()
+        host.seq = 7
+        host.clears = """{"seq":6,"kind":"completion","session_ids":["s"],"chat":"c"},
+            {"seq":7,"kind":"waiting","session_ids":[],"request_id":"req-1","room":"room-7"}"""
+        host.watcher().pollOnce()
+
+        assertEquals(listOf("after" to "5"), host.queries.last())
+        assertEquals(
+            listOf(
+                "clear work ${HostClear("completion", listOf("s"), chat = "c")}",
+                "clear work ${HostClear("waiting", requestId = "req-1", room = "room-7")}",
+            ),
+            host.applied(),
+        )
+        host.watcher().pollOnce()
+        assertEquals(listOf("after" to "7"), host.queries.last())
+    }
+
+    @Test
+    fun `clears are applied before the same sweep posts its alerts`() = runBlocking {
+        val host = ClearHost(seq = 1)
+        val watcher = host.watcher()
+        watcher.pollOnce()
+        host.events.clear()
+        host.seq = 2
+        host.clears = """{"seq":2,"kind":"waiting","session_ids":["s"]}"""
+        watcher.pollOnce()
+
+        assertEquals(listOf("clear", "alert"), host.events.map { it.substringBefore(' ') })
+    }
+
+    @Test
+    fun `a socket triggered waiting check reads the clear log too`() = runBlocking {
+        val host = ClearHost(seq = 1)
+        val watcher = host.watcher()
+        watcher.pollWaitingOnly("work")
+
+        assertEquals(1, host.queries.size)
+    }
+
+    @Test
+    fun `a host without the clear log is left alone while other polls run`() = runBlocking {
+        val host = ClearHost(seq = 1, status = 404)
+        val watcher = host.watcher()
+        watcher.pollOnce()
+        watcher.pollOnce()
+
+        assertEquals(1, host.queries.size)
+        assertEquals(listOf("alert"), host.events)
+    }
+
+    @Test
+    fun `a reset clear log is read again from its newest seq`() = runBlocking {
+        val host = ClearHost(seq = 40)
+        val watcher = host.watcher()
+        watcher.pollOnce()
+        // The log was removed, or could not be read: it must not be replayed from the start.
+        host.seq = 0
+        watcher.pollOnce()
+        host.seq = 3
+        host.clears = """{"seq":3,"kind":"completion","session_ids":["old"]}"""
+        watcher.pollOnce()
+        assertEquals(emptyList<Pair<String, String>>(), host.queries.last())
+        assertEquals(emptyList<String>(), host.applied())
+
+        host.seq = 4
+        host.clears = """{"seq":4,"kind":"completion","session_ids":["new"]}"""
+        host.watcher().pollOnce()
+        assertEquals(listOf("after" to "3"), host.queries.last())
+        assertEquals(1, host.applied().size)
+    }
 }

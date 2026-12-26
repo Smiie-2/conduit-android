@@ -108,6 +108,15 @@ data class DirectAlert(
         get() = (decision?.get("request_id") as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
 }
 
+/** One entry of the host's clear log: what another device read or answered. */
+data class HostClear(
+    val kind: String,
+    val sessionIds: List<String> = emptyList(),
+    val chat: String? = null,
+    val requestId: String? = null,
+    val room: String? = null,
+)
+
 /** One recent chat row from `GET /api/profiles/sessions`, trimmed to what reply polling checks. */
 data class SessionActivityRow(
     val id: String,
@@ -157,6 +166,8 @@ data class RingFeedPage(
  * Day-1 zero-config Direct Connection watcher with full iOS notification type parity.
  *
  * Polls across **every** profile on the signed-in Hermes host (active profile first):
+ * - `GET /api/plugins/conduit_push/notifications/clears?after=<seq>` first (on `conduit_push >= 0.313.0`):
+ *   what other devices read or answered, so this phone's notifications for it go away.
  * - `GET /api/plugins/conduit_push/waiting?after=<cursor>`: approvals, clarify questions,
  *   workstream waits, open questions, and (on `conduit_push >= 0.255.2`) the authoritative
  *   finished-replies feed including Bot Chat & cron replies, enriched with `/sessions/latest-preview`.
@@ -238,6 +249,8 @@ class DirectHostPushWatcher(
     private val ensureCapabilities: (suspend () -> Unit)? = null,
     /** Receives redacted summary telemetry after each full sweep for Settings > Diagnostics. */
     private val onSweepStatus: ((profiles: List<String>, dispatched: Int, anySuccess: Boolean, lastError: String?) -> Unit)? = null,
+    /** Removes this phone's notifications that another device has read or answered; unwired, the log is not read. */
+    private val onClear: ((profile: String, clear: HostClear) -> Unit)? = null,
 ) {
     private val pollMutex = Mutex()
 
@@ -564,6 +577,9 @@ class DirectHostPushWatcher(
                 }
             }
 
+            // Clears go first, so they only remove notifications that were up before this sweep's alerts.
+            if (onClear != null) runPerProfile(CLEARS_PATH) { profile -> pollClears(profile) }
+
             // 1. Authoritative `/waiting?after=` feed (approvals, questions, workstreams, replies).
             runPerProfile(
                 path = WAITING_PATH,
@@ -627,6 +643,7 @@ class DirectHostPushWatcher(
         val target = profile.trim().ifEmpty { DEFAULT_PROFILE }
         val startGeneration = replyCursorGeneration
         val nowMs = clock()
+        runSupported(CLEARS_PATH, nowMs, target) { pollClears(target) }
         val waiting = runSupported(WAITING_PATH, nowMs, target) { pollWaiting(target, nowMs) } as? PollOutcome.Ok
         val overdue = announceHeldPulseReplies(startGeneration)
         // The loop may be minutes from its next sweep: it has a held reply to come back for.
@@ -664,6 +681,44 @@ class DirectHostPushWatcher(
             val nowMs = clock()
             runSupported(FEED_REPORTS_PATH, nowMs, profile) { pollFeedReports(profile, nowMs) }
         }
+    }
+
+    private suspend fun pollClears(profile: String): PollOutcome {
+        val apply = onClear ?: return PollOutcome.Ok(0)
+        val startGeneration = replyCursorGeneration
+        val origin = dashboardIdProvider()
+        val cursorKey = "$CLEAR_CURSOR_PREFIX${cursorKeyFor(profile)}"
+        val saved = loadCursor(cursorKey)?.toLong()
+        val query = saved?.let { listOf("after" to it.toString()) }.orEmpty()
+        val response = when (val res = requestEndpoint(CLEARS_PATH, profile, query)) {
+            is RequestResult.Ok -> res.body
+            RequestResult.Unsupported -> return PollOutcome.Unsupported
+            RequestResult.TransientError -> return PollOutcome.TransientError
+        }
+        if (replyCursorGeneration != startGeneration || origin != dashboardIdProvider()) return PollOutcome.Ok(0)
+        val seq = (response["seq"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return PollOutcome.Ok(0)
+        if (saved != null && seq < saved) {
+            // The log was reset, or could not be read (seq 0). Forget the cursor, so the next sweep
+            // takes the newest seq again instead of replaying a day of clears.
+            synchronized(stateLock) { cursors.remove(cursorKey) }
+            writeReplyCursor(cursorKey, -1.0)
+            return PollOutcome.Ok(0)
+        }
+        if (saved != null) {
+            for (entry in (response["clears"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()) {
+                val clear = HostClear(
+                    kind = entry.str("kind") ?: continue,
+                    sessionIds = (entry["session_ids"] as? JsonArray).orEmpty()
+                        .mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                    chat = entry.str("chat"),
+                    requestId = entry.str("request_id"),
+                    room = entry.str("room"),
+                )
+                runGuarded(Unit) { apply(profile, clear) }
+            }
+        }
+        saveCursor(cursorKey, seq.toDouble(), startGeneration)
+        return PollOutcome.Ok(0)
     }
 
     internal suspend fun pollWaiting(profile: String, nowMs: Long = clock()): PollOutcome {
@@ -1464,6 +1519,7 @@ class DirectHostPushWatcher(
         const val WAITING_PATH = "/api/plugins/conduit_push/waiting"
         const val CALLS_STATUS_PATH = "/api/plugins/conduit_push/calls"
         const val RINGS_PATH = "/api/plugins/conduit_push/calls/rings"
+        const val CLEARS_PATH = "/api/plugins/conduit_push/notifications/clears"
         const val PULSE_FEED_PATH = "/api/plugins/conduit_push/pulse/feed"
         const val PROFILE_SESSIONS_PATH = "/api/profiles/sessions"
         const val LATEST_PREVIEW_PATH = "/api/plugins/conduit_push/sessions/latest-preview"
@@ -1500,6 +1556,7 @@ class DirectHostPushWatcher(
         private const val PULSE_CARD_EARLY_SECONDS = 5.0
         internal const val WAIT_CURSOR_PREFIX = "wait:"
         internal const val RING_CURSOR_PREFIX = "ring:"
+        private const val CLEAR_CURSOR_PREFIX = "clear:"
         private const val PREVIEW_MATCH_TOLERANCE_SECONDS = 5.0
         private const val SESSION_REPLIES_LIMIT = 50
         private val EXCLUDED_REPLY_SOURCES = setOf("cron", "kanban", "oneshot", "tool")

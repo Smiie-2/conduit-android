@@ -4592,6 +4592,23 @@ class ConnectionTest {
         assertEquals(NotifierPluginCapabilities.State.Unknown, conn.refreshPluginCapabilities().state)
     }
 
+    @Test
+    fun `the notification clear routes read profile even with dashboard-profiles`() = runBlocking {
+        store.save(tokenCreds())
+        val conn = connection()
+        server.enqueue(MockResponse().setBody("""{"ok":true,"version":"0.313.0","capabilities":["dashboard-profiles"]}"""))
+        repeat(2) { server.enqueue(MockResponse().setBody("{}")) }
+        conn.refreshPluginCapabilities()
+
+        conn.dashboardPluginRequest("POST", app.conduit.android.push.ChatOnScreenSync.CLEAR_PATH, "work", body = JsonObject(emptyMap()))
+        conn.dashboardPluginRequest("GET", DirectHostPushWatcher.CLEARS_PATH, "work")
+
+        server.takeRequest()
+        assertEquals("/api/plugins/conduit_push/notifications/clear?profile=work", server.takeRequest().path)
+        assertEquals("/api/plugins/conduit_push/notifications/clears?profile=work", server.takeRequest().path)
+        conn.signOut()
+    }
+
     companion object {
         const val GATEWAY_READY = """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready"}}"""
     }

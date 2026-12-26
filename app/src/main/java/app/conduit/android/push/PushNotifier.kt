@@ -436,6 +436,10 @@ class PushNotifier(
     fun clearForPulse(homeChatId: String? = null, profile: String? = null) =
         cancelTracked { tracker.takeForPulse(homeChatId, profile, dashboardIdProvider()) }
 
+    /** Removes what another device has read or answered, per the host's clear log. */
+    fun applyClear(profile: String, clear: HostClear) =
+        cancelTrackedKeys { tracker.takeForClear(profile, clear, dashboardIdProvider()) }
+
     private fun cancelTracked(selectIds: () -> List<Int>) =
         cancelTrackedKeys { selectIds().map { NotificationTracker.NotificationKey(it) } }
 

@@ -565,4 +565,89 @@ class NotificationAutoDismissTest {
         assertFalse(combined.contains("ANOTHER SECRET"))
         assertFalse(combined.contains("THIRD SECRET"))
     }
+
+    private fun PushNotifier.waiting(type: String, id: String, session: String, kind: String? = null, profile: String = "default") =
+        postAlert(type, id, profile = profile, sessionId = session, waitId = id, waitKind = kind, command = "ls")
+
+    @Test
+    fun aCompletionClearTakesTheReplyAndKeepsWaitsAndMissedCalls() {
+        val notifier = newNotifier()
+        val reply = notifier.postAlert("response.ready", "reply", sessionId = "chat-a")
+        notifier.waiting("approval.needed", "req-a", "chat-a")
+        notifier.waiting("input.needed", "req-q", "chat-a", NotificationTracker.WAIT_KIND_CLARIFY)
+        IncomingCalls(context).postMissed(
+            IncomingCalls.Ring(
+                call = HermesCallRequest("call-a1234", HermesCallRequest.Kind.Done, "Done", listOf("live-a")),
+                botName = "Hermes",
+                sessionId = "chat-a",
+                profile = "default",
+                dashboardId = null,
+                line = "Missed call",
+                sentAtMillis = 1_700_000_000_000L,
+            ),
+        )
+        val before = activeIds()
+
+        notifier.applyClear("default", HostClear("unknown", listOf("chat-a")))
+        notifier.applyClear("default", HostClear("completion"))
+        assertEquals(before, activeIds())
+        notifier.applyClear("default", HostClear("completion", chat = "chat-a"))
+
+        assertEquals(before - reply, activeIds())
+    }
+
+    @Test
+    fun aWaitingClearTakesOnlyTheRequestItNames() {
+        val notifier = newNotifier()
+        val reply = notifier.postAlert("response.ready", "reply", sessionId = "chat-a")
+        val approval = notifier.waiting("approval.needed", "req-a", "chat-a")
+        val question = notifier.waiting("input.needed", "req-q", "chat-a", NotificationTracker.WAIT_KIND_CLARIFY)
+        val asked = notifier.waiting("input.needed", "q-9", "chat-a", NotificationTracker.WAIT_KIND_ASKED)
+        val work = notifier.waiting("input.needed", "w-3", "chat-a", NotificationTracker.WAIT_KIND_WORKSTREAM)
+
+        notifier.applyClear("default", HostClear("waiting", listOf("chat-a"), requestId = "req-q"))
+        assertEquals(setOf(reply, approval, asked, work), activeIds())
+        assertFalse(question in activeIds())
+        notifier.applyClear("default", HostClear("waiting", listOf("chat-a")))
+
+        assertEquals(setOf(reply, asked, work), activeIds())
+    }
+
+    @Test
+    fun aClearNeverCrossesProfilesOrDashboards() {
+        var dashboard = "dash-1"
+        val notifier = PushNotifier(context, InMemoryPushStore(), MemorySeenStore(), dashboardIdProvider = { dashboard })
+        val mine = notifier.waiting("approval.needed", "req-1", "chat-a", profile = "mira")
+
+        notifier.applyClear("atlas", HostClear("waiting", listOf("chat-a"), requestId = "req-1"))
+        dashboard = "dash-2"
+        notifier.applyClear("mira", HostClear("waiting", listOf("chat-a"), requestId = "req-1"))
+        assertEquals(setOf(mine), activeIds())
+        dashboard = "dash-1"
+        notifier.applyClear("mira", HostClear("waiting", requestId = "req-1"))
+
+        assertEquals(emptySet<Int>(), activeIds())
+    }
+
+    @Test
+    fun aRoomClearTakesTheRoomsReplyAndKeepsItsApproval() {
+        val notifier = newNotifier()
+        notifier.postAlert("response.ready", "room-reply", roomId = "room-7")
+        val approval = notifier.postAlert("approval.needed", "room-apr", roomId = "room-7", waitId = "rreq-1", command = "ls")
+        val other = notifier.postAlert("response.ready", "other-reply", roomId = "room-8")
+
+        notifier.applyClear("default", HostClear("completion", room = "room-7"))
+
+        assertEquals(setOf(approval, other), activeIds())
+    }
+
+    @Test
+    fun aClearAppliesAfterTheProcessRestarted() {
+        val reply = newNotifier().postAlert("turn.failed", "failed", sessionId = "chat-a")
+        assertEquals(setOf(reply), activeIds())
+
+        newNotifier().applyClear("default", HostClear("completion", listOf("chat-a")))
+
+        assertEquals(emptySet<Int>(), activeIds())
+    }
 }

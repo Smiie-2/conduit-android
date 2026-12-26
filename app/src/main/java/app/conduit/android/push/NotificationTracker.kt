@@ -196,6 +196,28 @@ class NotificationTracker {
         }
     }
 
+    /**
+     * What another device's [clear] makes stale (iOS `NotificationClear.identifiers`): a read takes
+     * finished replies, an answer takes approvals and in-chat questions, and one naming a request
+     * only that one. Only within the clear's own profile and dashboard.
+     */
+    fun takeForClear(profile: String, clear: HostClear, dashboardId: String?): List<NotificationKey> {
+        val ids = (clear.sessionIds + listOfNotNull(clear.chat)).cleanSet()
+        val room = clear.room.clean()
+        val request = clear.requestId.clean()
+        return takeMatchingKeys { entry ->
+            if (!entry.matchesDashboard(dashboardId) || !entry.matchesProfile(profile)) return@takeMatchingKeys false
+            val named = entry.sessionIds.any { it in ids } || (room != null && entry.roomId.equals(room, ignoreCase = true))
+            when (clear.kind) {
+                "completion" -> entry.type in ROOM_COLLAPSE_TYPES && named
+                "waiting" -> (entry.type == "approval.needed" || entry.type == "input.needed") &&
+                    entry.waitKind != WAIT_KIND_ASKED && entry.waitKind != WAIT_KIND_WORKSTREAM &&
+                    if (request != null) entry.waitId == request else named
+                else -> false
+            }
+        }
+    }
+
     /** Clears notifications for a chat/workstream; keeps waiting alerts unless [includeWaiting] is true. */
     fun takeForChat(
         profile: String?,

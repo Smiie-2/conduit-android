@@ -1004,6 +1004,12 @@ class ConduitApp : Application() {
             isSignedIn = isSignedIn,
             memory = directPollMemory,
             onAlert = { alert -> pushNotifier.postDirectNotification(alert) },
+            onClear = { profile, clear ->
+                pushNotifier.applyClear(profile, clear)
+                if (clear.kind == "completion") {
+                    liveTurnController.clearFinishedForChat(clear.sessionIds + listOfNotNull(clear.chat))
+                }
+            },
             // Issue #208: 20 s on screen or without the socket, 5 min off screen with it, stretched
             // by battery saver / metered network (iOS PowerPolicy.swift `PollCadence.stretched`).
             pollIntervalMs = { directPollIntervalMs(hasForegroundActivity(), connection.status.value.connected, isPowerSave(), isMetered()) },
