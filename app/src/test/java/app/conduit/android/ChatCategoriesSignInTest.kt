@@ -163,7 +163,7 @@ class ChatCategoriesSignInTest {
 private const val KEYSTORE = "AndroidKeyStore"
 private val keys = ConcurrentHashMap<String, Key>()
 
-private class FakeKeystore : Provider(KEYSTORE, 1.0, "Keys in memory") {
+internal class FakeKeystore : Provider(KEYSTORE, 1.0, "Keys in memory") {
     init {
         put("KeyStore.$KEYSTORE", FakeKeyStoreSpi::class.java.name)
         put("KeyGenerator.AES", FakeAesSpi::class.java.name)
