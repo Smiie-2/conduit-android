@@ -6,10 +6,12 @@ import app.conduit.android.data.AttachmentKind
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ComposerDraft
 import app.conduit.android.data.ComposerDrafts
-import app.conduit.android.data.DraftFile
 import app.conduit.android.data.OutboxStatus
 import app.conduit.android.data.Resumed
 import app.conduit.android.location.SharingStorage
+import androidx.lifecycle.ViewModelStore
+import app.conduit.android.net.RpcSocketClosedException
+import kotlinx.coroutines.CompletableDeferred
 import app.conduit.android.proto.SessionSummary
 import java.io.File
 import java.lang.reflect.Proxy
@@ -33,7 +35,7 @@ import org.junit.Test
 class ComposerDraftsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val prefs = memoryPrefs()
-    private val drafts = ComposerDrafts { SharingStorage("drafts", prefs, null) }
+    private val drafts = restart()
     private val conn = FakeConnection()
     private lateinit var dir: File
 
@@ -48,9 +50,36 @@ class ComposerDraftsViewModelTest {
         dir.deleteRecursively(); Dispatchers.resetMain()
     }
 
-    private fun TestScope.chat(stored: String = "chat-1", profile: String? = null, dashboard: String = "dash-a") =
-        ChatViewModel.forStored(conn, stored, profile = profile, ioDispatcher = dispatcher, dashboardIdProvider = { dashboard }, drafts = drafts)
-            .also { advanceUntilIdle() }
+    /** A store as the next process would open it. */
+    private fun restart() = ComposerDrafts(dispatcher) { SharingStorage("drafts", prefs, null) }
+
+    private fun TestScope.chat(
+        stored: String = "chat-1",
+        profile: String? = null,
+        dashboard: String = "dash-a",
+        store: ComposerDrafts = drafts,
+        link: ConduitConnection = conn,
+    ) = ChatViewModel.forStored(link, stored, profile = profile, ioDispatcher = dispatcher, dashboardIdProvider = { dashboard }, drafts = store)
+        .also { advanceUntilIdle() }
+
+    /** Back: the screen's ViewModel is cleared. */
+    private fun TestScope.leave(vm: ChatViewModel) {
+        ViewModelStore().apply { put("chat", vm) }.clear()
+        advanceUntilIdle()
+    }
+
+    /** Every send waits for the returned gate. */
+    private fun gatedSend(): CompletableDeferred<Unit> {
+        val gate = CompletableDeferred<Unit>()
+        conn.sendHandler = { _, _, _, _ -> gate.await() }
+        return gate
+    }
+
+    private fun TestScope.send(vm: ChatViewModel, text: String) {
+        type(vm, text)
+        vm.send(text)
+        advanceUntilIdle()
+    }
 
     private fun TestScope.newChat() =
         ChatViewModel.forNew(conn, dashboardIdProvider = { "dash-a" }, drafts = drafts).also { advanceUntilIdle() }
@@ -136,7 +165,7 @@ class ComposerDraftsViewModelTest {
         assertEquals(listOf("live-chat-1" to "rendered body"), conn.sendCalls)
     }
 
-    @Test fun `Retry from the notification drops the same words from the draft`() = runTest(dispatcher) {
+    @Test fun `dropping retried words leaves anything else in the draft`() = runTest(dispatcher) {
         type(chat().apply { replyTo("quoted line") }, "draft reply")
         assertEquals("draft reply", chat().composer.value)
         drafts.dropRetried("dash-a", null, "chat-1", "draft reply", "quoted line")
@@ -216,14 +245,169 @@ class ComposerDraftsViewModelTest {
         val store = drafts.forDashboard("dash-a")
         val kept = file("kept.txt")
         val gone = file("gone.txt")
-        fun staged(a: Attachment) = DraftFile(a.id, a.name, a.uri, a.mimeType, a.kind)
         for (i in 1..12) store.put("chat-$i", ComposerDraft(text = "draft $i"))
-        store.put("chat-1", ComposerDraft(text = "draft 1 again", files = listOf(staged(kept), staged(gone))))
+        store.put("chat-1", ComposerDraft(text = "draft 1 again", files = listOf(kept, gone)))
         store.put("chat-13", ComposerDraft(text = "draft 13"))
         File(dir, "gone.txt").delete()
         assertNull(store.get("chat-2"))
         assertEquals(listOf("kept.txt"), store.get("chat-1")?.files?.map { it.name })
         assertEquals(setOf(File(dir, "kept.txt").absoluteFile), drafts.attachmentFiles())
+    }
+
+    @Test fun `leaving mid-upload keeps the words and the file`() = runTest(dispatcher) {
+        val never = object : ConduitConnection by conn {
+            override suspend fun attachFile(id: String, dataUrl: String, name: String): String? = CompletableDeferred<String>().await()
+        }
+        val attached = file()
+        val vm = chat(link = never)
+        vm.addAttachment(attached)
+        send(vm, "with a file")
+        assertEquals("", vm.composer.value)
+        leave(vm)
+        val again = chat()
+        assertEquals("with a file", again.composer.value)
+        assertEquals(listOf(attached), again.attachments.value)
+    }
+
+    @Test fun `a process killed mid-send comes back with the words, quote and file`() = runTest(dispatcher) {
+        val never = object : ConduitConnection by conn {
+            override suspend fun attachFile(id: String, dataUrl: String, name: String): String? = CompletableDeferred<String>().await()
+        }
+        val attached = file()
+        val vm = chat(link = never)
+        vm.addAttachment(attached)
+        vm.replyTo("quoted line")
+        send(vm, "half way")
+        assertEquals("" to null, chat().words())
+
+        val next = chat(store = restart())
+        assertEquals("half way" to "quoted line", next.words())
+        assertEquals(listOf(attached), next.attachments.value)
+    }
+
+    @Test fun `a send accepted after the chat was left does not come back`() = runTest(dispatcher) {
+        val gate = gatedSend()
+        val vm = chat()
+        send(vm, "goes out")
+        assertEquals("goes out", chat(store = restart()).composer.value)
+        leave(vm)
+        assertEquals("", chat().composer.value)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("", chat().composer.value)
+        assertEquals("", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `a send held in the outbox does not come back and newer typing stays`() = runTest(dispatcher) {
+        val gate = gatedSend()
+        val vm = chat()
+        send(vm, "held words")
+        type(vm, "next words")
+        gate.completeExceptionally(RpcSocketClosedException("socket closed: EOF"))
+        advanceUntilIdle()
+        assertEquals(1, HeldSends.all("chat-1").size)
+        assertEquals("next words", vm.composer.value)
+        assertEquals("next words", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `words typed while a send is out stay apart until it is settled`() = runTest(dispatcher) {
+        val gate = gatedSend()
+        val vm = chat()
+        send(vm, "first")
+        type(vm, "second")
+        assertEquals("first\nsecond", chat(store = restart()).composer.value)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("second", vm.composer.value)
+        assertEquals("second", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `a second blank character stays`() = runTest(dispatcher) {
+        val vm = chat()
+        type(vm, " ")
+        type(vm, "  ")
+        assertEquals("  ", vm.composer.value)
+    }
+
+    @Test fun `a screen whose draft was evicted keeps its words`() = runTest(dispatcher) {
+        val vm = chat()
+        type(vm, "still here")
+        vm.setOnScreen(false)
+        val store = drafts.forDashboard("dash-a")
+        for (i in 1..12) store.put("default|other-$i", ComposerDraft(text = "draft $i"))
+        vm.setOnScreen(true)
+        advanceUntilIdle()
+        assertEquals("still here", vm.composer.value)
+        assertEquals("still here", chat().composer.value)
+    }
+
+    @Test fun `a file Android deleted does not double the words`() = runTest(dispatcher) {
+        val vm = chat()
+        vm.addAttachment(file())
+        type(vm, "old")
+        File(dir, "notes.txt").delete()
+        type(vm, "old!")
+        assertEquals("old!", vm.composer.value)
+    }
+
+    @Test fun `merging does not repeat what the newer words begin with`() {
+        assertEquals("failed\nnewer", ComposerDraft(text = "failed\nnewer").above(ComposerDraft(text = "failed")).text)
+    }
+
+    @Test fun `a draft moving to a new id keeps what is already there`() = runTest(dispatcher) {
+        type(chat("seg-2"), "theirs")
+        val gate = CompletableDeferred<Unit>()
+        conn.resumeHandler = { stored, _ ->
+            if (stored == "seg-1") gate.await()
+            Resumed(ChatIds(live = "live", stored = "seg-2"), emptyList(), false)
+        }
+        val vm = chat("seg-1")
+        type(vm, "mine")
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("mine\ntheirs", vm.composer.value)
+    }
+
+    @Test fun `a screen that knows fewer ids does not forget the others`() = runTest(dispatcher) {
+        conn.sessionsResult = listOf(row("seg-1", root = "root"))
+        type(chat("seg-1"), "kept")
+        conn.sessionsResult = emptyList()
+        type(chat("seg-1"), "kept, edited")
+        conn.sessionsResult = listOf(row("seg-2", root = "root"))
+        assertEquals("kept, edited", chat("seg-2").composer.value)
+    }
+
+    @Test fun `writing waits for the background and sign-out wins over a waiting write`() = runTest(dispatcher) {
+        val store = drafts.forDashboard("dash-a")
+        store.put("k", ComposerDraft(text = "last words"))
+        assertNull(prefs.getString("drafts", null))
+        drafts.flush()
+        assertEquals("last words", restart().forDashboard("dash-a").get("k")?.text)
+
+        store.put("k", ComposerDraft(text = "typed just before sign-out"))
+        drafts.forgetDashboard("dash-a")
+        advanceUntilIdle()
+        assertNull(restart().forDashboard("dash-a").get("k"))
+    }
+
+    @Test fun `Retry from a notification clears the chat that is on screen`() = runTest(dispatcher) {
+        type(chat().apply { replyTo("quoted line") }, "draft reply")
+        HeldSends.add("chat-1", failed())
+        val vm = chat()
+        assertEquals("draft reply" to "quoted line", vm.words())
+        // What OutboxRetryReceiver does.
+        HeldSends.retry("chat-1", "failed-1")
+        drafts.dropRetried("dash-a", "default", "chat-1", "draft reply", "quoted line")
+        advanceUntilIdle()
+        assertEquals("" to null, vm.words())
+    }
+
+    @Test fun `a draft saved with a field this version lacks is not overwritten`() {
+        prefs.edit().putString("drafts", """{"drafts":{"dash-a":{"default|chat-1":{"text":"kept","later":1}}}}""").apply()
+        val store = restart()
+        store.forDashboard("dash-a").put("default|chat-2", ComposerDraft(text = "new"))
+        store.flush()
+        assertEquals("kept", restart().forDashboard("dash-a").get("default|chat-1")?.text)
     }
 
     private fun row(id: String, root: String) =

@@ -31,6 +31,7 @@ enum class AttachmentKind { Image, Video, Document }
  * One staged attachment: a file on this phone that a send uploads.
  * iOS `Attachment` (`Models.swift`); [uri] is an absolute `file://` URL.
  */
+@kotlinx.serialization.Serializable
 data class Attachment(
     val id: String,
     val name: String,

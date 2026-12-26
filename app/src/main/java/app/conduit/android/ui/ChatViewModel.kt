@@ -20,7 +20,6 @@ import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ComposerDraft
 import app.conduit.android.data.ComposerDrafts
-import app.conduit.android.data.DraftFile
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ChatState
 import app.conduit.android.data.ConnectionStatus
@@ -669,31 +668,61 @@ class ChatViewModel(
         }
         // This screen's own entry follows its chat to a new key.
         draftKey?.takeIf { it != key }?.let { old ->
-            val entry = drafts.get(old)
+            val entry = drafts.entry(old)
             if (entry != null && entry.sameAs(savedDraft)) {
                 drafts.put(old, ComposerDraft())
-                drafts.put(key, entry)
+                drafts.put(key, drafts.entry(key)?.let { entry.above(it) } ?: entry)
             }
         }
         draftKey = key
         drafts.claim(draftProfile, key, draftChatIds)
-        val stored = drafts.get(key) ?: ComposerDraft()
+        // Dropped to make room is not cleared: this screen still has it.
+        val stored = drafts.entry(key) ?: if (drafts.wasEvicted(key)) savedDraft else ComposerDraft()
         val reply = _replyReference.value
-        val mine = ComposerDraft(_composer.value, reply?.authorName, reply?.text, _attachments.value.map(::DraftFile))
+        val mine = ComposerDraft(_composer.value, reply?.authorName, reply?.text, _attachments.value)
         val next = when {
-            stored.sameAs(savedDraft) -> mine
+            // Blank words are never stored, so an empty draft is what they look like.
+            stored.sameAs(savedDraft) || (stored.isEmpty && savedDraft.isEmpty) -> mine
             mine.sameAs(savedDraft) -> stored
             else -> mine.above(stored)
         }
         savedDraft = next
-        drafts.put(key, next.copy(chatIds = draftChatIds.toSet()))
+        drafts.put(key, next.copy(chatIds = if (unstarted) emptySet() else stored.chatIds + draftChatIds))
         if (!next.sameAs(mine)) {
             _composer.value = next.text
             _replyReference.value = next.quoteText?.let { ComposerReplyReference(next.quoteAuthor ?: resolvedAgentName(), it) }
-            _attachments.value = next.files.map { it.attachment() }
+            _attachments.value = next.filesOnDisk()
             refreshSuggestions(next.text)
         }
     }
+
+    /**
+     * Keeps the words leaving the composer until Hermes accepts them or the outbox holds them, so
+     * a killed app or a chat left mid-upload doesn't lose them. Call before the composer clears.
+     */
+    private fun submission(text: String, reference: ComposerReplyReference?, files: List<Attachment> = emptyList()): String? {
+        val drafts = drafts ?: return null
+        syncDraft()
+        val key = draftKey ?: return null
+        return drafts.submit(key, ComposerDraft(text, reference?.authorName, reference?.text, files, draftChatIds.toSet()))
+    }
+
+    private fun accepted(sent: String?) {
+        if (sent != null) drafts?.settle(sent)
+    }
+
+    /** False when nothing was kept, so the caller puts the words back itself. */
+    private fun returnSubmission(sent: String?): Boolean {
+        if (sent == null) return false
+        // What is in the composer is saved first, so the words coming back go above it once.
+        syncDraft()
+        drafts?.putBack(sent)
+        syncDraft()
+        return true
+    }
+
+    /** A request already on its way is waited for even if the chat is left, to know what became of the words. */
+    private suspend fun <T> toTheEnd(block: suspend () -> T): T = withContext(NonCancellable) { block() }
 
     // Show reply speed (iOS `ReplySpeedReader` and `ReplySpeeds`): the speeds
     // read for this chat, while Settings > Chat > Show reply speed is on.
@@ -1101,7 +1130,7 @@ class ChatViewModel(
             app.conduit.android.location.LocationHooks.messageSent?.invoke()
             _attachments.value.forEach { AttachmentStaging.delete(it) }
             _attachments.value = emptyList()
-            runSlash(slash)
+            runSlash(slash, text)
             return
         }
         val composerAttachments = _attachments.value
@@ -1678,6 +1707,7 @@ class ChatViewModel(
             hold(outbound, HeldSendMode.Steer, draftText = text, reference = reference, spoken = spoken)
             return
         }
+        val sent = submission(text, reference)
         _composer.value = ""
         _replyReference.value = null
         refreshSuggestions("")
@@ -1686,11 +1716,14 @@ class ChatViewModel(
             try {
                 flushPendingDetaches(target)
                 continueOpenConnection()
-                val outcome = connection.redirect(target, outbound)
+                val outcome = toTheEnd { connection.redirect(target, outbound).also { if (it != RedirectOutcome.Rejected) accepted(sent) } }
                 if (outcome == RedirectOutcome.Rejected) {
                     val submissionId = UUID.randomUUID().toString()
                     try {
-                        submitTurn(target, outbound, submissionId = submissionId, spoken = spoken)
+                        toTheEnd {
+                            submitTurn(target, outbound, submissionId = submissionId, spoken = spoken)
+                            accepted(sent)
+                        }
                     } catch (t: Throwable) {
                         if (t is RpcSocketClosedException) {
                             hold(
@@ -1701,6 +1734,7 @@ class ChatViewModel(
                                 reference = reference,
                                 submissionId = submissionId,
                                 spoken = spoken,
+                                sent = sent,
                             )
                             return@launch
                         }
@@ -1717,15 +1751,18 @@ class ChatViewModel(
                         draftText = text,
                         reference = reference,
                         spoken = spoken,
+                        sent = sent,
                     )
                     return@launch
                 }
                 if (!isSocketDown(t)) {
                     applyImmediate { it.copy(error = dashboardErrorMessage(t)) }
                 }
-                _composer.value = text                       // keep the text in the composer
-                _replyReference.value = reference
-                refreshSuggestions(text)
+                if (!returnSubmission(sent)) {
+                    _composer.value = text                   // keep the text in the composer
+                    _replyReference.value = reference
+                    refreshSuggestions(text)
+                }
             }
         }
     }
@@ -1737,7 +1774,7 @@ class ChatViewModel(
      */
     fun submitInMode(text: String, mode: BusyInputMode) {
         if (_attachments.value.isEmpty()) {
-            Parse.parseSlashCommand(text)?.let { return runSlash(it) }
+            Parse.parseSlashCommand(text)?.let { return runSlash(it, text) }
         }
         when (mode) {
             BusyInputMode.Steer -> steer(text)
@@ -1762,10 +1799,7 @@ class ChatViewModel(
         val outbound = reference?.outboundText(text) ?: text
         val command = "/$slashCommand $outbound"
         val slash = Parse.parseSlashCommand(command) ?: return
-        _composer.value = ""
-        _replyReference.value = null
-        refreshSuggestions("")
-        runSlash(slash)
+        runSlash(slash, text, reference)
     }
 
     /** iOS Interrupt (`AppState+Steering.swift:91`): stop the running turn, then send. */
@@ -1787,6 +1821,7 @@ class ChatViewModel(
             hold(outbound, HeldSendMode.Interrupt, draftText = text, reference = reference)
             return
         }
+        val sent = submission(text, reference)
         _composer.value = ""
         _replyReference.value = null
         refreshSuggestions("")
@@ -1797,7 +1832,10 @@ class ChatViewModel(
                 connection.interrupt(target)
                 val submissionId = UUID.randomUUID().toString()
                 try {
-                    submitTurn(target, outbound, submissionId = submissionId)
+                    toTheEnd {
+                        submitTurn(target, outbound, submissionId = submissionId)
+                        accepted(sent)
+                    }
                 } catch (t: Throwable) {
                     if (t is RpcSocketClosedException) {
                         hold(
@@ -1807,6 +1845,7 @@ class ChatViewModel(
                             draftText = text,
                             reference = reference,
                             submissionId = submissionId,
+                            sent = sent,
                         )
                         return@launch
                     }
@@ -1815,15 +1854,17 @@ class ChatViewModel(
                 applyImmediate { ChatReducer.userSent(it, outbound) }
             } catch (t: Throwable) {
                 if (t is RpcSocketClosedException) {
-                    hold(outbound, HeldSendMode.Interrupt, possiblySent = !certainlyNotSent(t), draftText = text, reference = reference)
+                    hold(outbound, HeldSendMode.Interrupt, possiblySent = !certainlyNotSent(t), draftText = text, reference = reference, sent = sent)
                     return@launch
                 }
                 if (!isSocketDown(t)) {
                     applyImmediate { it.copy(error = dashboardErrorMessage(t)) }
                 }
-                _composer.value = text
-                _replyReference.value = reference
-                refreshSuggestions(text)
+                if (!returnSubmission(sent)) {
+                    _composer.value = text
+                    _replyReference.value = reference
+                    refreshSuggestions(text)
+                }
             }
         }
     }
@@ -1928,6 +1969,7 @@ class ChatViewModel(
             return
         }
         val wasBusy = _source.value.busy
+        val sent = if (restoreOnFailure) submission(draft, reference, attachments) else null
         applyImmediate {
             ChatReducer.userSent(it, outbound, attachments = allAttachments)
         }
@@ -1961,7 +2003,10 @@ class ChatViewModel(
                 val staged = withContext(ioDispatcher) { stageUploads(target, allAttachments) }
                 stagedImages = staged.imagePaths
                 continueOpenConnection()
-                deliver(target, mode, AttachmentText.promptText(outbound, staged.fileReferences), staged.imagePaths, voiceTurn = voiceTurn, spoken = spoken)
+                toTheEnd {
+                    deliver(target, mode, AttachmentText.promptText(outbound, staged.fileReferences), staged.imagePaths, voiceTurn = voiceTurn, spoken = spoken)
+                    accepted(sent)
+                }
                 report(true)
             } catch (t: Throwable) {
                 val failedDetaches = if (target.isNotBlank()) detachOrRemember(target, stagedImages) else emptyList()
@@ -1983,12 +2028,14 @@ class ChatViewModel(
                 }
                 if (restoreOnFailure) {
                     // An upload can take minutes: keep what was typed and attached meanwhile.
-                    val restored = listOf(draft, _composer.value).filter { it.isNotBlank() }.joinToString("\n")
-                    _composer.value = restored
-                    _replyReference.value = _replyReference.value ?: reference
-                    _attachments.value = attachments + _attachments.value
+                    if (!returnSubmission(sent)) {
+                        val restored = listOf(draft, _composer.value).filter { it.isNotBlank() }.joinToString("\n")
+                        _composer.value = restored
+                        _replyReference.value = _replyReference.value ?: reference
+                        _attachments.value = attachments + _attachments.value
+                        refreshSuggestions(restored)
+                    }
                     pendingScreenshot?.let { screenQuestions?.restorePending(it, trackedSessionIds()) }
-                    refreshSuggestions(restored)
                 } else if (deleteOnFailure) {
                     attachments.forEach { AttachmentStaging.delete(it) }
                 }
@@ -2138,6 +2185,7 @@ class ChatViewModel(
             hold(outbound, mode, draftText = draft, reference = reference, voiceTurn = voiceTurn, spoken = spoken)
             return
         }
+        val sent = submission(draft, reference)
         applyImmediate { ChatReducer.userSent(it, outbound) }   // append user message immediately
         val localId = _source.value.messages.last().id
         _composer.value = ""                                 // clear composer immediately
@@ -2149,7 +2197,10 @@ class ChatViewModel(
             try {
                 flushPendingDetaches(target)   // a message this stops must not continue the card
                 continueOpenConnection()
-                deliver(target, mode, outbound, submissionId = submissionId, voiceTurn = voiceTurn, spoken = spoken)
+                toTheEnd {
+                    deliver(target, mode, outbound, submissionId = submissionId, voiceTurn = voiceTurn, spoken = spoken)
+                    accepted(sent)
+                }
             } catch (t: Throwable) {
                 if (t is RpcSocketClosedException) {
                     // The socket went down under the send: the row stays, held until
@@ -2164,6 +2215,7 @@ class ChatViewModel(
                         submissionId = submissionId,
                         voiceTurn = voiceTurn,
                         spoken = spoken,
+                        sent = sent,
                     )
                     return@launch
                 }
@@ -2175,9 +2227,11 @@ class ChatViewModel(
                         s.copy(error = failureMessage(mode, t), busy = false)
                     }
                 }
-                _composer.value = draft                      // keep the text in the composer
-                _replyReference.value = reference
-                refreshSuggestions(draft)
+                if (!returnSubmission(sent)) {
+                    _composer.value = draft                  // keep the text in the composer
+                    _replyReference.value = reference
+                    refreshSuggestions(draft)
+                }
             }
         }
     }
@@ -2273,7 +2327,11 @@ class ChatViewModel(
         submissionId: String = UUID.randomUUID().toString(),
         voiceTurn: Boolean = false,
         spoken: Boolean = voiceTurn,
+        /** The kept words of a send that already left the composer. */
+        sent: String? = null,
     ): Boolean {
+        // Those cleared the composer when they left: whatever is there now is newer and stays.
+        val clears = clearComposer && sent == null
         retryPendingRekey()
         val held = HeldSends.Held(
             id = existingId ?: "pending-" + UUID.randomUUID(),
@@ -2295,7 +2353,7 @@ class ChatViewModel(
         )
         if (!HeldSends.add(heldKey, held)) {
             if (existingId != null) dropHeldRow(existingId)
-            if (clearComposer && draftText != null) {
+            if (!returnSubmission(sent) && clears && draftText != null) {
                 _composer.value = draftText
                 _replyReference.value = reference
                 refreshSuggestions(draftText)
@@ -2307,8 +2365,9 @@ class ChatViewModel(
         // back to the app shows from now (iOS `endQuietReturn`,
         // AppState+PendingSend.swift:193).
         connection.endQuietReturn()
+        accepted(sent)
         showHeldRow(held, clearBusy = true)
-        if (clearComposer) {
+        if (clears) {
             _composer.value = ""
             _replyReference.value = null
             refreshSuggestions("")
@@ -2359,6 +2418,8 @@ class ChatViewModel(
         if (changed) applyImmediate { it.copy(messages = updated) }
         if (rekeyed) restoreHeldRows()
         newlyFailed.forEach(::maybeRestoreFailedDraft)
+        // A Retry from the notification takes its words out of the draft.
+        syncDraft()
     }
 
     private fun maybeRestoreFailedDraft(held: HeldSends.Held) {
@@ -2436,23 +2497,29 @@ class ChatViewModel(
     }
 
     /** Run a slash command and apply its action (print, send, prefill, or alias; iOS `handleSlashResult`). */
-    private fun runSlash(slash: SlashInvocation) {
+    private fun runSlash(slash: SlashInvocation, words: String, reference: ComposerReplyReference? = null) {
         var target = currentSessionTarget() ?: return
+        val sent = submission(words, reference)
         _composer.value = ""
+        if (reference != null) _replyReference.value = null
         refreshSuggestions("")
         viewModelScope.launch {
             var command = slash.cleaned
             for (depth in 0..MAX_SLASH_ALIAS_DEPTH) {
                 val result = try {
-                    connection.slashExec(target, command)
+                    toTheEnd { connection.slashExec(target, command).also { if (it !is SlashExecResult.Alias) accepted(sent) } }
                 } catch (t: CancellationException) {
                     throw t
                 } catch (t: Throwable) {
                     val msg = if (depth == 0) slashFailure(slash.name, t)
                     else trf("⚠️ Alias target failed: %s", dashboardErrorMessage(t))
+                    returnSubmission(sent)
                     return@launch appendSlashNote(msg)
                 }
-                if (depth == MAX_SLASH_ALIAS_DEPTH) return@launch appendSlashNote(tr("⚠️ Too many command aliases."))
+                if (depth == MAX_SLASH_ALIAS_DEPTH) {
+                    returnSubmission(sent)
+                    return@launch appendSlashNote(tr("⚠️ Too many command aliases."))
+                }
                 if (result !is SlashExecResult.Alias) {
                     result.printedText?.takeIf { it.isNotBlank() }?.let(::appendSlashNote)
                     when (result) {
@@ -2463,7 +2530,10 @@ class ChatViewModel(
                     if (slash.name in Parse.sessionControlCommands) sessionControls.refresh()
                     return@launch
                 }
-                val clean = result.target.trim().trimStart('/').trim().ifEmpty { return@launch }
+                val clean = result.target.trim().trimStart('/').trim().ifEmpty {
+                    returnSubmission(sent)
+                    return@launch
+                }
                 command = if (slash.argument.isBlank()) clean else "$clean ${slash.argument}"
                 target = currentSessionTarget() ?: target
             }

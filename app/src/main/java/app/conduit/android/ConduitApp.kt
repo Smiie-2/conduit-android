@@ -298,10 +298,10 @@ class ConduitApp : Application() {
     lateinit var feedsStore: FeedsStore
         private set
 
-    /** App-scoped chat categories of the open dashboard, shared with the person's other devices. */
     /** Unsent composer drafts, encrypted; opened on first use. */
     val composerDrafts = ComposerDrafts { SharingStorage(this, "conduit_composer_drafts") }
 
+    /** App-scoped chat categories of the open dashboard, shared with the person's other devices. */
     lateinit var chatCategories: ChatCategoriesStore
         private set
 
@@ -1216,7 +1216,10 @@ class ConduitApp : Application() {
         // Staged files outlive their sends (a sent bubble previews from
         // them), so the old ones go at launch (iOS `sweepStaleFiles`),
         // except those a draft still holds.
-        AttachmentStaging.sweepStaleFiles(this, keeping = composerDrafts.attachmentFiles())
+        // Off the main thread: it opens the encrypted drafts.
+        appScope.launch(Dispatchers.IO) {
+            AttachmentStaging.sweepStaleFiles(this@ConduitApp, keeping = composerDrafts.attachmentFiles())
+        }
 
         // Whether a path exists now, so the status doesn't claim a reconnect
         // nobody can make (iOS `networkPathUsable`, AppState.swift:257).
@@ -1427,6 +1430,7 @@ class ConduitApp : Application() {
                     if (startedMainActivities == 0 && !mainActivityRotating) liveTurnController.onForegroundChanged(false)
                 }
                 if (startedActivities == 0) {
+                    composerDrafts.flush()
                     combinedDashboards.onForegroundChanged(false)
                     hermesInboxStore.onForegroundChanged(false)
                     feedsStore.sync()

@@ -29,7 +29,7 @@ class ComposerDraftsUiTest {
     val composeRule = createComposeRule()
 
     private val prefs = memoryPrefs()
-    private val drafts = ComposerDrafts { SharingStorage("drafts", prefs, null) }
+    private val drafts = ComposerDrafts(kotlinx.coroutines.Dispatchers.Unconfined) { SharingStorage("drafts", prefs, null) }
     private var shown by mutableStateOf(true)
 
     private val connection = object : ConduitConnection by FakeConnection() {
