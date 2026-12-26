@@ -423,7 +423,10 @@ same overlay claim over the base host hold, queues every superseded claim for se
 (`POST .../conduit_push/notifications/clear`, all transports). `DirectHostPushWatcher` alone receives: before each
 profile's alerts it reads `GET .../notifications/clears?after=<seq>`, keeping the `seq` with its other cursors (a lower
 `seq` from the host drops the cursor, so the next sweep starts over at the newest), and `NotificationTracker.takeForClear`
-removes what the entry names within that profile and dashboard. Both routes read `?profile=` only, never `conduit_profile`.
+removes what the entry names within that profile and dashboard. Because the log can be read minutes late, it takes
+only what was posted at or before the entry's `at` (`ActiveEntry.postedAtMs`, the shade's post time after a restart),
+and without an `at` no wait the entry doesn't name by `request_id`. Within one sweep the watcher also skips posting a
+reply or failed turn whose own host time a completion clear covers, never an approval, question or call. Both routes read `?profile=` only, never `conduit_profile`.
 
 **Ongoing turn-progress notifications:** `LiveTurnController` (`push/LiveTurnController.kt`) paired with the pure JVM reducer,
 17-category tool classifier, 2-second urgent-bypass throttle, and two-strike `session.active_list` absence reconciler

@@ -745,6 +745,11 @@ when you view or act on the specific thread they belong to:
   Connection** this phone also removes replies read elsewhere, and approvals and
   questions answered elsewhere, at its next check: about 20 seconds while Conduit
   is open, up to 5 minutes in the background, and longer while the phone dozes.
+  A check removes only what this phone had posted by the time the other device
+  read or answered it, judged by the phone's and the host's clocks, and does not
+  post a reply or failed turn it has just learned was read. One that an earlier
+  check learned about, because listing it failed or a Pulse reply was still being
+  held, can still appear.
   With FCM or UnifiedPush it sends what you read but does not yet receive it.
 - **Chats and missed calls:** opening a chat (or marking it Done) clears its
   delivered reply, failure, and missed-call notifications for that chat while
