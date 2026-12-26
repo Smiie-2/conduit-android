@@ -34,6 +34,7 @@ data class SavedDashboardEntry(
     val oauthExpiresAt: Long = 0L,
     val oauthProvider: String = "",
     val oauthUserId: String = "",
+    val oauthCloudAgent: String = "",
     /** Biometric unlock guards this saved sign-in (iOS `requiresFaceID`). */
     val requireBiometric: Boolean = false,
     /** Cloudflare Access service token for this address (iOS `cloudflareAccess`); the secret stays only while signed in. */
@@ -57,7 +58,8 @@ data class SavedDashboardEntry(
         val mode: AuthMode? = when (modeType) {
             "token" -> AuthMode.Token(token)
             "password" -> AuthMode.Password(username, password)
-            "native_oauth" -> AuthMode.Bearer(token, oauthRefresh, oauthExpiresAt, oauthProvider, oauthUserId)
+            "native_oauth" ->
+                AuthMode.Bearer(token, oauthRefresh, oauthExpiresAt, oauthProvider, oauthUserId, oauthCloudAgent)
             "cookie_session" -> AuthMode.CookieSession(sessionCookieHeader)
             else -> null
         }
@@ -212,6 +214,7 @@ class DashboardRegistry(
             oauthExpiresAt = oauth?.expiresAt ?: 0L,
             oauthProvider = oauth?.provider.orEmpty(),
             oauthUserId = oauth?.userId.orEmpty(),
+            oauthCloudAgent = oauth?.cloudAgent.orEmpty(),
             requireBiometric = c.requireBiometric,
             cfClientId = c.cfClientId,
             cfClientSecret = c.cfClientSecret,
@@ -237,6 +240,7 @@ class DashboardRegistry(
                         oauthExpiresAt = 0L,
                         oauthProvider = "",
                         oauthUserId = "",
+                        oauthCloudAgent = "",
                         modeType = "",
                         // The Client ID stays like the username (iOS keeps it).
                         cfClientSecret = "",

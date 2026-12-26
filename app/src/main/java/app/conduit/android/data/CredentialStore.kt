@@ -225,6 +225,7 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
             remove(KEY_OAUTH_REFRESH)
             remove(KEY_OAUTH_PROVIDER)
             remove(KEY_OAUTH_USER_ID)
+            remove(KEY_OAUTH_CLOUD_AGENT)
             when (val m = c.mode) {
                 null -> {
                     remove(KEY_MODE_TYPE)
@@ -252,6 +253,7 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
                     putLong(KEY_OAUTH_EXPIRES_AT, m.expiresAt)
                     putString(KEY_OAUTH_PROVIDER, m.provider)
                     putString(KEY_OAUTH_USER_ID, m.userId)
+                    putString(KEY_OAUTH_CLOUD_AGENT, m.cloudAgent)
                     remove(KEY_TOKEN)
                     remove(KEY_PASS)
                     remove(KEY_SESSION_COOKIE)
@@ -288,6 +290,7 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
                 expiresAt = prefs.getLong(KEY_OAUTH_EXPIRES_AT, 0L),
                 provider = prefs.getString(KEY_OAUTH_PROVIDER, null).orEmpty(),
                 userId = prefs.getString(KEY_OAUTH_USER_ID, null).orEmpty(),
+                cloudAgent = prefs.getString(KEY_OAUTH_CLOUD_AGENT, null).orEmpty(),
             )
             MODE_COOKIE_SESSION -> AuthMode.CookieSession(
                 cookieHeader = prefs.getString(KEY_SESSION_COOKIE, null) ?: return null,
@@ -316,6 +319,7 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
             remove(KEY_OAUTH_EXPIRES_AT)
             remove(KEY_OAUTH_PROVIDER)
             remove(KEY_OAUTH_USER_ID)
+            remove(KEY_OAUTH_CLOUD_AGENT)
             remove(KEY_SESSION_COOKIE)
             // The secret goes with the sign-in; the Client ID stays like the
             // username (iOS clears the token, not its id).
@@ -347,6 +351,7 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
             remove(KEY_OAUTH_EXPIRES_AT)
             remove(KEY_OAUTH_PROVIDER)
             remove(KEY_OAUTH_USER_ID)
+            remove(KEY_OAUTH_CLOUD_AGENT)
             remove(KEY_SESSION_COOKIE)
             putBoolean(KEY_SIGNED_IN, false)
             if (d == null || d.baseUrl.isBlank()) {
@@ -404,5 +409,6 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
         private const val KEY_OAUTH_EXPIRES_AT = "oauth_expires_at"
         private const val KEY_OAUTH_PROVIDER = "oauth_provider"
         private const val KEY_OAUTH_USER_ID = "oauth_user_id"
+        private const val KEY_OAUTH_CLOUD_AGENT = "oauth_cloud_agent"
     }
 }

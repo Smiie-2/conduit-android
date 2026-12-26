@@ -66,6 +66,7 @@ import app.conduit.android.net.CloudflareAccessHolder
 import app.conduit.android.net.CloudflareAccessInterceptor
 import app.conduit.android.net.CustomHeaderStore
 import app.conduit.android.net.CustomHeadersInterceptor
+import app.conduit.android.net.HermesCloud
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.StreamEvent
@@ -619,6 +620,9 @@ class ConduitApp : Application() {
         app.conduit.android.launch.LauncherWidget.refreshAll(this)
 
         CustomHeaderStore.shared = CustomHeaderStore { EncryptedRegistryStorage(this, "conduit_headers") }
+        HermesCloud.shared = HermesCloud({ EncryptedRegistryStorage(this, "conduit_cloud") })
+        // Opens the file off the main thread, before the sign-in screen asks.
+        appScope.launch(Dispatchers.IO) { HermesCloud.shared.signedIn }
         val baseClient = OkHttpClient.Builder()
             .pingInterval(25, TimeUnit.SECONDS)   // websocket protocol pings: one slow pong must not drop the socket
             .readTimeout(0, TimeUnit.MILLISECONDS)    // no read timeout for the socket

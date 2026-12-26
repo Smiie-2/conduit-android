@@ -1,5 +1,6 @@
 package app.conduit.android.net
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Cookie
@@ -15,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class DashboardAuthTest {
 
@@ -30,6 +32,7 @@ class DashboardAuthTest {
 
     @After
     fun tearDown() {
+        HermesCloud.shared = HermesCloud()
         server.shutdown()
         runCatching {
             httpClient.dispatcher.executorService.shutdown()
@@ -668,5 +671,76 @@ class DashboardAuthTest {
         } catch (e: AuthError.Network) {
             assertNotNull(e.cause)
         }
+    }
+
+    // --- a Hermes Cloud agent's grant ---
+
+    private val expired = AuthMode.Bearer("old-agent-bearer", "", 1, "hermes-cloud-agent", "agent-1", "agent-1")
+
+    /** A portal listing this test's dashboard as agent-1, signed in. */
+    private fun cloudPortal(): FakePortal {
+        val portal = FakePortal()
+        portal.agents = """[{"id":"agent-1","dashboardUrl":"${server.url("/")}"}]"""
+        HermesCloud.shared = portal.cloud()
+        runBlocking { HermesCloud.shared.finishSignIn("code", "verifier", "http://127.0.0.1:1/callback") }
+        portal.requests.clear()
+        return portal
+    }
+
+    @Test
+    fun `an expired cloud grant renews by exchange, never at the dashboard`() = runBlocking {
+        val portal = cloudPortal()
+        server.enqueue(MockResponse().setBody("""{"ticket":"t-1"}"""))
+        val auth = auth()
+        var rotated: AuthMode.Bearer? = null
+        auth.onTokensRotated = { rotated = it }
+
+        val url = auth.socketUrl(expired)
+
+        assertTrue(url, url.endsWith("/api/ws?ticket=t-1"))
+        assertEquals("agent-bearer", rotated?.accessToken)
+        assertEquals("agent-1", rotated?.cloudAgent)
+        // The agent sees its own grant and nothing of the portal's.
+        val ticket = server.takeRequest()
+        assertEquals("/api/auth/ws-ticket", ticket.path)
+        assertEquals("Bearer agent-bearer", ticket.getHeader("Authorization"))
+        assertEquals(1, server.requestCount)
+        assertTrue(portal.tokenRequests().none { "old-agent-bearer" in it })
+        portal.server.shutdown()
+    }
+
+    @Test
+    fun `an agent the account lost ends the sign-in, a portal wait doesn't`() = runBlocking {
+        val portal = cloudPortal()
+        portal.tokenAnswers += FakePortal.json("""{"error":"slow_down"}""", 429)
+        val waiting = runCatching { auth().socketUrl(expired) }.exceptionOrNull()
+        assertTrue("$waiting", waiting is AuthError.Network)
+
+        portal.clock += 120_000
+        portal.tokenAnswers += FakePortal.json("""{"error":"invalid_target"}""", 400)
+        val lost = runCatching { auth().socketUrl(expired) }.exceptionOrNull()
+        assertTrue("$lost", lost is AuthError.SessionExpired)
+        assertEquals(0, server.requestCount)
+        portal.server.shutdown()
+    }
+
+    @Test
+    fun `a sleeping agent's first ticket is waited for past the usual timeout`() = runBlocking {
+        val portal = cloudPortal()
+        server.enqueue(MockResponse().setBody("""{"ticket":"t-1"}""").setHeadersDelay(1500, TimeUnit.MILLISECONDS))
+        val impatient = httpClient.newBuilder().readTimeout(500, TimeUnit.MILLISECONDS).build()
+
+        val url = DashboardAuth(server.url("/").toString().trimEnd('/'), impatient).socketUrl(expired)
+
+        assertTrue(url, url.endsWith("ticket=t-1"))
+        portal.server.shutdown()
+    }
+
+    @Test
+    fun `a dashboard's token answer never names a cloud agent`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody("""{"access_token":"a","cloudAgent":"agent-1","cloud_agent":"agent-1","conduit_cloud_agent":"agent-1"}"""),
+        )
+        assertEquals("", auth().exchangeCode("code", "verifier").cloudAgent)
     }
 }

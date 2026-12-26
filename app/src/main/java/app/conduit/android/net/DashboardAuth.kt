@@ -83,9 +83,12 @@ sealed interface AuthMode {
         val expiresAt: Long,
         val provider: String = "",
         val userId: String = "",
+        val cloudAgent: String = "",
     ) : AuthMode {
         fun needsRefresh(nowEpochSeconds: Long = System.currentTimeMillis() / 1000): Boolean =
             expiresAt <= 0 || nowEpochSeconds >= expiresAt - REFRESH_SKEW_SECONDS
+
+        override fun toString(): String = "Bearer(provider=$provider, userId=$userId, tokens=<redacted>)"
 
         companion object {
             const val REFRESH_SKEW_SECONDS = 60L
@@ -196,7 +199,9 @@ class DashboardAuth(
 
         is AuthMode.Bearer -> {
             val fresh = freshBearer(mode)
-            DashboardUrl.webSocket(baseUrl, mintTicketWithBearer(fresh.accessToken))
+            // A sleeping Hermes Cloud agent wakes for its ticket (iOS gives it a minute).
+            val wakeMs = if (fresh.cloudAgent.isEmpty()) null else CLOUD_WAKE_TIMEOUT_MS
+            DashboardUrl.webSocket(baseUrl, mintTicketWithBearer(fresh.accessToken, wakeMs))
         }
 
         is AuthMode.CookieSession -> {
@@ -533,24 +538,46 @@ class DashboardAuth(
             currentBearer = current
             return@withLock current
         }
-        if (current.refreshToken.isBlank()) throw AuthError.SessionExpired
-        val refreshed = refreshBearer(current)
+        val refreshed = if (current.cloudAgent.isNotEmpty()) {
+            cloudGrant(current.cloudAgent)
+        } else {
+            if (current.refreshToken.isBlank()) throw AuthError.SessionExpired
+            refreshBearer(current)
+        }
         currentBearer = refreshed
         onTokensRotated?.invoke(refreshed)
         refreshed
     }
 
     /**
+     * A Hermes Cloud agent's grant has no refresh token: the portal mints a new
+     * one. Anything short of a refusal stays retryable, a sign-out of Hermes
+     * Cloud mid-way included, so the reconnect loop goes on to find that out.
+     */
+    private suspend fun cloudGrant(agent: String): AuthMode.Bearer = try {
+        HermesCloud.shared.agentGrant(agent, baseUrl)
+    } catch (e: HermesCloudError) {
+        if (e.endsSignIn) throw AuthError.SessionExpired
+        if (e is HermesCloudError.Http) throw AuthError.Server(e.status)
+        throw AuthError.Network(e)
+    }
+
+    /**
      * `POST {base}/api/auth/ws-ticket` with a bearer [accessToken] (no
      * cookies on the native path). Returns the single-use ticket.
      */
-    suspend fun mintTicketWithBearer(accessToken: String): String = withContext(Dispatchers.IO) {
+    suspend fun mintTicketWithBearer(accessToken: String, timeoutMs: Long? = null): String = withContext(Dispatchers.IO) {
         val url = DashboardUrl.endpoint(baseUrl, "/api/auth/ws-ticket")
         val request = Request.Builder().url(url)
             .header("Authorization", "Bearer $accessToken")
             .post(EMPTY_BODY)
             .build()
-        val response = call(request)
+        val response = call(
+            request,
+            timeoutMs?.let {
+                client.newBuilder().readTimeout(it, TimeUnit.MILLISECONDS).callTimeout(it, TimeUnit.MILLISECONDS).build()
+            } ?: client,
+        )
         response.use {
             if (!it.isSuccessful) throw errorFor(it.code)
             val ticket = tryParseJsonObject(it.body?.string().orEmpty())
@@ -659,8 +686,8 @@ class DashboardAuth(
 
     // --- internals ---
 
-    private suspend fun call(request: Request): Response = try {
-        val okCall = client.newCall(request)
+    private suspend fun call(request: Request, using: OkHttpClient = client): Response = try {
+        val okCall = using.newCall(request)
         withCancellableCall(okCall) { okCall.execute() }
     } catch (e: IOException) {
         throw AuthError.Network(e)
@@ -738,6 +765,7 @@ class DashboardAuth(
         private const val HTTP_TOO_MANY_REQUESTS = 429
         private const val HTTP_SERVICE_UNAVAILABLE = 503
         private const val AUTH_TIMEOUT_MS = 30_000L
+        private const val CLOUD_WAKE_TIMEOUT_MS = 60_000L
     }
 }
 

@@ -67,6 +67,22 @@ class DashboardRegistryTest {
     }
 
     @Test
+    fun aCloudAgentsGrantSurvivesStorageAndSignOutForgetsTheAgent() {
+        val storage = InMemoryRegistryStorage()
+        val cloud = Credentials(
+            "https://furina.agents.test",
+            AuthMode.Bearer("at", "", 4_100_000_000L, "hermes-cloud-agent", "agent-1", "agent-1"),
+        )
+        registry(storage).upsert(cloud)
+        assertEquals(cloud, registry(storage).active()?.credentials())
+
+        val r = registry(storage)
+        r.signOutActive()
+        assertEquals("", r.entry("id1")!!.oauthCloudAgent)
+        assertFalse("agent-1" in storage.read().orEmpty())
+    }
+
+    @Test
     fun signOutKeepsTheEntryWithoutItsSecrets() {
         val r = registry()
         r.upsert(home)
