@@ -133,6 +133,7 @@
     <string name="l_0a915a5987c7" formatted="false">"Odblokuj %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Użyj wyniku poprzedniego uruchomienia"</string>
     <string name="l_0aa701170603" formatted="false">"Użyj istniejącej domeny HTTPS"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%1$s w %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"Trwa połączenie, więc zrzut ekranu jest w tym profilu, a nie w tym, o który prosił skrót."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduitowi zabrakło czasu, zanim zdążył to wysłać. Nic nie wysłano; spróbuj ponownie."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Przygotowywanie…"</string>
@@ -1204,6 +1205,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s (wymagane)"</string>
     <string name="l_6747e707acaf" formatted="false">"Numer karty"</string>
     <string name="l_674df7316b2d" formatted="false">"Deszcz ze śniegiem"</string>
+    <string name="l_675e36081939" formatted="false">"Uruchomiono w tle. Odpowiedź pojawi się tutaj."</string>
     <string name="l_67661a0c868d" formatted="false">"Liczba dni bez aktywności, po których czat jest archiwizowany."</string>
     <string name="l_6771ade6e896" formatted="false">"Załączniki"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes nie przyjął tego tokenu. Sprawdź go i spróbuj ponownie."</string>
@@ -2325,6 +2327,7 @@
     <string name="l_c9544d54ff20" formatted="false">"Jak w czatach"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"%s ma dla Ciebie zmianę"</string>
     <string name="l_c974717e8c1c" formatted="false">"Kopiuj wiersz"</string>
+    <string name="l_c97d83c18f28" formatted="false">"Odpowiedź na podstawie migawki tego czatu. Pojawi się tutaj."</string>
     <string name="l_c988de3ea620" formatted="false">"Brak pliku %s"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Użyj czasu lokalnego serwera"</string>
     <string name="l_c9991691da11" formatted="false">"Wyrażenie cron lub fraza zrozumiała dla Hermesa, np. every 2h albo weekdays at 9am."</string>

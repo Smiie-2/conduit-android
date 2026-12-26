@@ -131,6 +131,7 @@
     <string name="l_0a915a5987c7" formatted="false">"Sblocca %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Usa l'output dell'esecuzione precedente"</string>
     <string name="l_0aa701170603" formatted="false">"Usa il tuo dominio HTTPS esistente"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%1$s il %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"È in corso una chiamata, quindi lo screenshot è in questo profilo, non in quello chiesto dal comando rapido."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduit ha esaurito il tempo prima di poterlo inviare. Non è stato inviato nulla; riprova."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Preparazione…"</string>
@@ -1184,6 +1185,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s (obbligatorio)"</string>
     <string name="l_6747e707acaf" formatted="false">"Numero della carta"</string>
     <string name="l_674df7316b2d" formatted="false">"Nevischio"</string>
+    <string name="l_675e36081939" formatted="false">"Avviato in background. La risposta apparirà qui."</string>
     <string name="l_67661a0c868d" formatted="false">"Giorni senza attività prima che una chat venga archiviata."</string>
     <string name="l_6771ade6e896" formatted="false">"Allegati"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes non ha accettato questo token. Controllalo e riprova."</string>
@@ -2288,6 +2290,7 @@
     <string name="l_c9544d54ff20" formatted="false">"Come nelle chat"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"%s ha una modifica per te"</string>
     <string name="l_c974717e8c1c" formatted="false">"Copia riga"</string>
+    <string name="l_c97d83c18f28" formatted="false">"Risposta basata su un'istantanea di questa chat. Apparirà qui."</string>
     <string name="l_c988de3ea620" formatted="false">"File assente %s"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Usa l'ora locale del server"</string>
     <string name="l_c9991691da11" formatted="false">"Un'espressione cron o una frase che Hermes capisce, come every 2h o weekdays at 9am."</string>

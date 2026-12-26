@@ -127,6 +127,7 @@
     <string name="l_0a915a5987c7" formatted="false">"%s 잠금 해제"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"이전 실행의 출력 사용"</string>
     <string name="l_0aa701170603" formatted="false">"기존 HTTPS 도메인 사용"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%1$s %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"통화 중이라 스크린샷은 단축어가 요청한 프로필이 아닌 이 프로필에 있습니다."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduit가 보내기 전에 시간이 다 되었습니다. 아무것도 보내지 않았습니다. 다시 시도하세요."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"준비 중…"</string>
@@ -1144,6 +1145,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s (필수)"</string>
     <string name="l_6747e707acaf" formatted="false">"카드 번호"</string>
     <string name="l_674df7316b2d" formatted="false">"진눈깨비"</string>
+    <string name="l_675e36081939" formatted="false">"백그라운드에서 시작했습니다. 답변이 여기에 표시됩니다."</string>
     <string name="l_67661a0c868d" formatted="false">"활동이 없는 채팅을 보관하기까지의 일수입니다."</string>
     <string name="l_6771ade6e896" formatted="false">"첨부 파일"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes가 이 토큰을 받아들이지 않았어요. 확인한 뒤 다시 시도하세요."</string>
@@ -2214,6 +2216,7 @@
     <string name="l_c9544d54ff20" formatted="false">"채팅과 같게"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"%s에게 변경 사항이 있어요"</string>
     <string name="l_c974717e8c1c" formatted="false">"줄 복사"</string>
+    <string name="l_c97d83c18f28" formatted="false">"이 채팅의 스냅샷으로 답변하는 중입니다. 답변이 여기에 표시됩니다."</string>
     <string name="l_c988de3ea620" formatted="false">"%s 파일 없음"</string>
     <string name="l_c9984b3f32c9" formatted="false">"서버 현지 시간 사용"</string>
     <string name="l_c9991691da11" formatted="false">"cron 표현식 또는 Hermes가 읽을 수 있는 문구(예: every 2h, weekdays at 9am)."</string>

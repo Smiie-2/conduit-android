@@ -133,6 +133,7 @@
     <string name="l_0a915a5987c7" formatted="false">"Разблокируйте %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Использовать вывод предыдущего запуска"</string>
     <string name="l_0aa701170603" formatted="false">"Использовать существующий HTTPS-домен"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%1$s в %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"Идёт звонок, поэтому снимок экрана в этом профиле, а не в том, который указала быстрая команда."</string>
     <string name="l_0b1580469d34" formatted="false">"У Conduit закончилось время до отправки. Ничего не отправлено; попробуйте ещё раз."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Подготовка…"</string>
@@ -1204,6 +1205,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s (обязательно)"</string>
     <string name="l_6747e707acaf" formatted="false">"Номер карты"</string>
     <string name="l_674df7316b2d" formatted="false">"Мокрый снег"</string>
+    <string name="l_675e36081939" formatted="false">"Запущено в фоне. Ответ появится здесь."</string>
     <string name="l_67661a0c868d" formatted="false">"Сколько дней без активности до архивации чата."</string>
     <string name="l_6771ade6e896" formatted="false">"Вложения"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes не принял этот токен. Проверьте его и повторите попытку."</string>
@@ -2325,6 +2327,7 @@
     <string name="l_c9544d54ff20" formatted="false">"Как в чатах"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"У %s есть для вас изменение"</string>
     <string name="l_c974717e8c1c" formatted="false">"Скопировать строку"</string>
+    <string name="l_c97d83c18f28" formatted="false">"Отвечаю по снимку этого чата. Ответ появится здесь."</string>
     <string name="l_c988de3ea620" formatted="false">"Файл не найден %s"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Использовать местное время сервера"</string>
     <string name="l_c9991691da11" formatted="false">"Выражение cron или фраза, понятная Hermes, например every 2h или weekdays at 9am."</string>

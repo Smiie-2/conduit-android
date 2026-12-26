@@ -167,7 +167,7 @@
     <string name="l_0a915a5987c7" formatted="false">"Unlock %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Use the previous run's output"</string>
     <string name="l_0aa701170603" formatted="false">"Use your existing HTTPS domain"</string>
-    <string name="l_0af9d1d9d310" formatted="false">"%s on %s"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%1$s on %2$s"</string>
     <string name="l_0b081a8ef476" formatted="false">"Free to use"</string>
     <string name="l_0b09326eddde" formatted="false">"A call is running, so the screenshot is in this profile, not the one the shortcut asked for."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduit ran out of time before it could send this. Nothing was sent; try again."</string>
@@ -1512,6 +1512,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s (required)"</string>
     <string name="l_6747e707acaf" formatted="false">"Card number"</string>
     <string name="l_674df7316b2d" formatted="false">"Sleet"</string>
+    <string name="l_675e36081939" formatted="false">"Started in the background. The answer will appear here."</string>
     <string name="l_67661a0c868d" formatted="false">"Days without activity before a chat is archived."</string>
     <string name="l_6771ade6e896" formatted="false">"Attachments"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes didn’t accept this token. Check it and try again."</string>
@@ -2926,6 +2927,7 @@
     <string name="l_c9544d54ff20" formatted="false">"Same as Chats"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"%s has a change for you"</string>
     <string name="l_c974717e8c1c" formatted="false">"Copy Line"</string>
+    <string name="l_c97d83c18f28" formatted="false">"Answering from a snapshot of this chat. The answer will appear here."</string>
     <string name="l_c988de3ea620" formatted="false">"File missing %s"</string>
     <string name="l_c995dfa3b4a5" formatted="false">"Sign in with browser"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Use the server's local time"</string>

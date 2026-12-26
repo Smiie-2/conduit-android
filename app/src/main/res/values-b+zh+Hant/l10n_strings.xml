@@ -1452,6 +1452,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s（必填）"</string>
     <string name="l_6747e707acaf" formatted="false">"卡號"</string>
     <string name="l_674df7316b2d" formatted="false">"雨夾雪"</string>
+    <string name="l_675e36081939" formatted="false">"已在背景開始。回答將顯示在這裡。"</string>
     <string name="l_67661a0c868d" formatted="false">"聊天無活動多少天後封存。"</string>
     <string name="l_6771ade6e896" formatted="false">"附件"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes 未接受此權杖。請檢查後再試一次。"</string>
@@ -2815,6 +2816,7 @@
     <string name="l_c9544d54ff20" formatted="false">"與聊天相同"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"%s 為你準備了一項變更"</string>
     <string name="l_c974717e8c1c" formatted="false">"拷貝行"</string>
+    <string name="l_c97d83c18f28" formatted="false">"正在根據此聊天的快照作答。回答將顯示在這裡。"</string>
     <string name="l_c988de3ea620" formatted="false">"%s檔案遺失"</string>
     <string name="l_c995dfa3b4a5" formatted="false">"使用瀏覽器登入"</string>
     <string name="l_c9984b3f32c9" formatted="false">"使用伺服器本地時間"</string>

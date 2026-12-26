@@ -127,6 +127,7 @@
     <string name="l_0a915a5987c7" formatted="false">"Buka kunci %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Gunakan output proses sebelumnya"</string>
     <string name="l_0aa701170603" formatted="false">"Gunakan domain HTTPS Anda yang sudah ada"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%1$s pada %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"Ada panggilan yang sedang berjalan, jadi tangkapan layar ada di profil ini, bukan di profil yang diminta pintasan."</string>
     <string name="l_0b1580469d34" formatted="false">"Waktu Conduit habis sebelum sempat mengirimnya. Tidak ada yang terkirim; coba lagi."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Menyiapkan…"</string>
@@ -1144,6 +1145,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s (wajib)"</string>
     <string name="l_6747e707acaf" formatted="false">"Nomor kartu"</string>
     <string name="l_674df7316b2d" formatted="false">"Hujan es"</string>
+    <string name="l_675e36081939" formatted="false">"Dimulai di latar belakang. Jawabannya akan muncul di sini."</string>
     <string name="l_67661a0c868d" formatted="false">"Jumlah hari tanpa aktivitas sebelum chat diarsipkan."</string>
     <string name="l_6771ade6e896" formatted="false">"Lampiran"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes tidak menerima token ini. Periksa lalu coba lagi."</string>
@@ -2214,6 +2216,7 @@
     <string name="l_c9544d54ff20" formatted="false">"Sama seperti Obrolan"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"%s punya perubahan untuk Anda"</string>
     <string name="l_c974717e8c1c" formatted="false">"Salin Baris"</string>
+    <string name="l_c97d83c18f28" formatted="false">"Menjawab dari cuplikan obrolan ini. Jawabannya akan muncul di sini."</string>
     <string name="l_c988de3ea620" formatted="false">"File hilang %s"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Gunakan waktu lokal server"</string>
     <string name="l_c9991691da11" formatted="false">"Ekspresi cron, atau frasa yang dipahami Hermes, seperti every 2h atau weekdays at 9am."</string>

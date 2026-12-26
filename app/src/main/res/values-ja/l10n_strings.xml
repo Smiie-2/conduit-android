@@ -127,6 +127,7 @@
     <string name="l_0a915a5987c7" formatted="false">"%sのロックを解除"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"前回の実行の出力を使用"</string>
     <string name="l_0aa701170603" formatted="false">"既存のHTTPSドメインを使用"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%1$s（%2$s）"</string>
     <string name="l_0b09326eddde" formatted="false">"通話中のため、スクリーンショットはショートカットが指定したプロファイルではなく、このプロファイルにあります。"</string>
     <string name="l_0b1580469d34" formatted="false">"送信する前に Conduit の時間切れになりました。何も送信されていません。もう一度お試しください。"</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"準備中…"</string>
@@ -1144,6 +1145,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s（必須）"</string>
     <string name="l_6747e707acaf" formatted="false">"カード番号"</string>
     <string name="l_674df7316b2d" formatted="false">"みぞれ"</string>
+    <string name="l_675e36081939" formatted="false">"バックグラウンドで開始しました。回答はここに表示されます。"</string>
     <string name="l_67661a0c868d" formatted="false">"チャットがアーカイブされるまでの無操作日数です。"</string>
     <string name="l_6771ade6e896" formatted="false">"添付ファイル"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes はこのトークンを受け付けませんでした。確認してもう一度お試しください。"</string>
@@ -2214,6 +2216,7 @@
     <string name="l_c9544d54ff20" formatted="false">"チャットと同じ"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"%sから変更の提案があります"</string>
     <string name="l_c974717e8c1c" formatted="false">"行をコピー"</string>
+    <string name="l_c97d83c18f28" formatted="false">"このチャットのスナップショットから回答しています。回答はここに表示されます。"</string>
     <string name="l_c988de3ea620" formatted="false">"%sにファイルなし"</string>
     <string name="l_c9984b3f32c9" formatted="false">"サーバーの現地時刻を使用"</string>
     <string name="l_c9991691da11" formatted="false">"cron 式、または Hermes が読める表現（every 2h、weekdays at 9am など）。"</string>

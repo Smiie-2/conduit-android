@@ -129,6 +129,7 @@
     <string name="l_0a915a5987c7" formatted="false">"%s entsperren"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Ausgabe des letzten Laufs verwenden"</string>
     <string name="l_0aa701170603" formatted="false">"Deine vorhandene HTTPS-Domain verwenden"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%1$s am %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"Ein Anruf läuft, daher ist der Screenshot in diesem Profil und nicht in dem, das der Kurzbefehl wollte."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduit hatte keine Zeit mehr, das zu senden. Es wurde nichts gesendet; versuch es noch einmal."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Wird vorbereitet …"</string>
@@ -1164,6 +1165,7 @@
     <string name="l_6742048e5f1b" formatted="false">"%s (erforderlich)"</string>
     <string name="l_6747e707acaf" formatted="false">"Kartennummer"</string>
     <string name="l_674df7316b2d" formatted="false">"Schneeregen"</string>
+    <string name="l_675e36081939" formatted="false">"Im Hintergrund gestartet. Die Antwort erscheint hier."</string>
     <string name="l_67661a0c868d" formatted="false">"Tage ohne Aktivität, bevor ein Chat archiviert wird."</string>
     <string name="l_6771ade6e896" formatted="false">"Anhänge"</string>
     <string name="l_67a1fc98385b" formatted="false">"Hermes hat dieses Token nicht akzeptiert. Prüfe es und versuche es erneut."</string>
@@ -2251,6 +2253,7 @@
     <string name="l_c9544d54ff20" formatted="false">"Wie in Chats"</string>
     <string name="l_c967ecb1b6b7" formatted="false">"%s hat eine Änderung für dich"</string>
     <string name="l_c974717e8c1c" formatted="false">"Zeile kopieren"</string>
+    <string name="l_c97d83c18f28" formatted="false">"Antwort anhand eines Schnappschusses dieses Chats. Sie erscheint hier."</string>
     <string name="l_c988de3ea620" formatted="false">"Datei fehlte %s"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Ortszeit des Servers verwenden"</string>
     <string name="l_c9991691da11" formatted="false">"Ein Cron-Ausdruck oder eine Angabe, die Hermes versteht, etwa every 2h oder weekdays at 9am."</string>
