@@ -34,6 +34,8 @@ import app.conduit.android.proto.SessionCompress
 import app.conduit.android.proto.SessionControlAction
 import app.conduit.android.proto.SessionControlAnswer
 import app.conduit.android.proto.SessionControlSnapshot
+import app.conduit.android.proto.Subagent
+import app.conduit.android.proto.SubagentTail
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.SessionUsageReadout
 import app.conduit.android.proto.SlashCatalog
@@ -203,6 +205,18 @@ interface ConduitConnection {
 
     /** `session.control {session_id, action, args?}`; [index] is a criterion's place, from 1. */
     suspend fun runSessionControl(id: String, action: SessionControlAction, index: Int? = null): SessionControlAnswer
+
+    /** `subagent.list {session_id}`: the delegate agents Hermes still has for the chat. */
+    suspend fun subagents(id: String): List<Subagent> = emptyList()
+
+    /** `subagent.steer`: true when queued, false when Hermes rejected it; anything else throws. */
+    suspend fun steerSubagent(id: String, subagentId: String, text: String): Boolean = false
+
+    /** `subagent.interrupt`: false when Hermes no longer runs that agent for this chat. */
+    suspend fun interruptSubagent(id: String, subagentId: String): Boolean = false
+
+    /** `subagent.tail`: the end of one agent's live output. */
+    suspend fun tailSubagent(id: String, subagentId: String): SubagentTail = SubagentTail(false, "")
 
     /** `session.interrupt {session_id (live)[, execution_generation]}`. */
     suspend fun interrupt(id: String)
@@ -587,6 +601,10 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun slashCatalog(id: String?): SlashCatalog = inner.slashCatalog(id)
     override suspend fun slashExec(id: String, command: String): SlashExecResult = inner.slashExec(id, command)
     override suspend fun sessionControl(id: String): SessionControlSnapshot? = inner.sessionControl(id)
+    override suspend fun subagents(id: String) = inner.subagents(id)
+    override suspend fun steerSubagent(id: String, subagentId: String, text: String) = inner.steerSubagent(id, subagentId, text)
+    override suspend fun interruptSubagent(id: String, subagentId: String) = inner.interruptSubagent(id, subagentId)
+    override suspend fun tailSubagent(id: String, subagentId: String) = inner.tailSubagent(id, subagentId)
     override suspend fun runSessionControl(id: String, action: SessionControlAction, index: Int?): SessionControlAnswer =
         inner.runSessionControl(id, action, index)
     override suspend fun interrupt(id: String) = inner.interrupt(id)

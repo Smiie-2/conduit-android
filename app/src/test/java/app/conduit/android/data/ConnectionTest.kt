@@ -15,6 +15,7 @@ import app.conduit.android.proto.BotMode
 import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ConnectionAnswer
 import app.conduit.android.proto.SessionControlAction
+import app.conduit.android.proto.SubagentTail
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
@@ -3636,6 +3637,53 @@ class ConnectionTest {
             listener.jsonFrames.filter { it["method"]?.jsonPrimitive?.contentOrNull.orEmpty().startsWith("session.control") }
                 .map { "${it["method"]!!.jsonPrimitive.content} ${it["params"]}" },
         )
+    }
+
+    @Test
+    fun `delegate agent calls name the live chat and send no other keys`() = runBlocking {
+        val listener = FakeServer(
+            respond = autoRespond(
+                """{"session_id":"live-9","resumed":"stored-9","messages":[],"subagents":[{"subagent_id":"a1"}],"status":"queued","found":true,"available":true,"text":"out","truncated":true}""",
+            ),
+        )
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+        conn.resume("stored-9", "work")
+
+        assertEquals(listOf("a1"), conn.subagents("stored-9").map { it.id })
+        assertTrue(conn.steerSubagent("stored-9", "a1", "look at tests"))
+        assertTrue(conn.interruptSubagent("stored-9", "a1"))
+        assertEquals(SubagentTail(true, "out", truncated = true), conn.tailSubagent("stored-9", "a1"))
+
+        assertEquals(
+            listOf(
+                """subagent.list {"session_id":"live-9","profile":"work"}""",
+                """subagent.steer {"session_id":"live-9","subagent_id":"a1","text":"look at tests","profile":"work"}""",
+                """subagent.interrupt {"session_id":"live-9","subagent_id":"a1","profile":"work"}""",
+                """subagent.tail {"session_id":"live-9","subagent_id":"a1","profile":"work"}""",
+            ),
+            listener.jsonFrames.filter { it["method"]?.jsonPrimitive?.contentOrNull.orEmpty().startsWith("subagent.") }
+                .map { "${it["method"]!!.jsonPrimitive.content} ${it["params"]}" },
+        )
+    }
+
+    @Test
+    fun `only an explicit refusal is one, and a malformed reply is a failure`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"status":"rejected","found":false}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+        assertFalse(conn.steerSubagent("s1", "a1", "x"))
+        assertFalse(conn.interruptSubagent("s1", "a1"))
+
+        val odd = FakeServer(respond = autoRespond("""{"status":"later"}"""))
+        enqueueWs(odd)
+        val other = connection()
+        other.signIn(tokenCreds())
+        assertTrue(runCatching { other.steerSubagent("s1", "a1", "x") }.isFailure)
+        assertTrue(runCatching { other.interruptSubagent("s1", "a1") }.isFailure)
+        assertTrue(runCatching { other.subagents("s1") }.isFailure)
     }
 
     @Test

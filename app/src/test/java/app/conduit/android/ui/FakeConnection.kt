@@ -22,6 +22,8 @@ import app.conduit.android.proto.SessionCompress
 import app.conduit.android.proto.SessionControlAction
 import app.conduit.android.proto.SessionControlAnswer
 import app.conduit.android.proto.SessionControlSnapshot
+import app.conduit.android.proto.Subagent
+import app.conduit.android.proto.SubagentTail
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.SessionUsageReadout
 import app.conduit.android.proto.SlashCatalog
@@ -128,6 +130,16 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     var sessionControlRun: suspend (SessionControlAction) -> SessionControlAnswer = { SessionControlAnswer(null, null) }
     val sessionControlReads = mutableListOf<String>()
     val sessionControlCalls = mutableListOf<Triple<String, SessionControlAction, Int?>>()   // (id, action, index)
+
+    // delegate agents
+    var subagentList: suspend (String) -> List<Subagent> = { emptyList() }
+    var subagentSteer: suspend () -> Boolean = { true }
+    var subagentStop: suspend () -> Boolean = { true }
+    var subagentOutput: suspend () -> SubagentTail = { SubagentTail(true, "") }
+    val subagentLists = mutableListOf<String>()
+    val subagentSteers = mutableListOf<Triple<String, String, String>>()   // (session, agent, text)
+    val subagentStops = mutableListOf<Pair<String, String>>()   // (session, agent)
+    val subagentTails = mutableListOf<Pair<String, String>>()
 
     // interrupt
     val interruptCalls = mutableListOf<String>()
@@ -389,6 +401,26 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     override suspend fun runSessionControl(id: String, action: SessionControlAction, index: Int?): SessionControlAnswer {
         sessionControlCalls += Triple(id, action, index)
         return sessionControlRun(action)
+    }
+
+    override suspend fun subagents(id: String): List<Subagent> {
+        subagentLists += id
+        return subagentList(id)
+    }
+
+    override suspend fun steerSubagent(id: String, subagentId: String, text: String): Boolean {
+        subagentSteers += Triple(id, subagentId, text)
+        return subagentSteer()
+    }
+
+    override suspend fun interruptSubagent(id: String, subagentId: String): Boolean {
+        subagentStops += id to subagentId
+        return subagentStop()
+    }
+
+    override suspend fun tailSubagent(id: String, subagentId: String): SubagentTail {
+        subagentTails += id to subagentId
+        return subagentOutput()
     }
 
     override suspend fun interrupt(id: String) { interruptCalls += id }

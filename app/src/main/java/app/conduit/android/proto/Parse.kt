@@ -928,6 +928,10 @@ object Parse {
             "session.control.update" -> SessionControlSnapshot.from(payload)
                 ?.let { StreamEvent.SessionControl(sessionId, it) }
 
+            "subagent.spawn_requested", "subagent.start", "subagent.progress", "subagent.thinking",
+            "subagent.tool", "subagent.complete",
+            -> StreamEvent.SubagentUpdate(sessionId, Subagent.fromEvent(type, payload, sessionId))
+
             "message.interrupted", "session.interrupted", "interrupted" ->
                 StreamEvent.Interrupted(sessionId = sessionId)
 

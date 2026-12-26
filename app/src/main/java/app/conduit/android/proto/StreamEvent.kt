@@ -136,6 +136,9 @@ sealed interface StreamEvent {
         val snapshot: SessionControlSnapshot,
     ) : StreamEvent
 
+    /** One delegate agent's news (`subagent.*`), on the chat that spawned it. */
+    data class SubagentUpdate(override val sessionId: String, val agent: Subagent) : StreamEvent
+
     data class Interrupted(override val sessionId: String) : StreamEvent
 
     data class Error(override val sessionId: String, val message: String) : StreamEvent

@@ -48,6 +48,9 @@ import app.conduit.android.proto.SessionCompress
 import app.conduit.android.proto.SessionControlAction
 import app.conduit.android.proto.SessionControlAnswer
 import app.conduit.android.proto.SessionControlSnapshot
+import app.conduit.android.proto.Subagent
+import app.conduit.android.proto.SubagentTail
+import app.conduit.android.proto.subagentRoster
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.SessionUsageParse
 import app.conduit.android.proto.SessionUsageReadout
@@ -2041,6 +2044,41 @@ class Connection(
     suspend fun sessionControl(id: String): SessionControlSnapshot? = SessionControlSnapshot.from(
         socket.call(METHOD_SESSION_CONTROL_READ, buildJsonObject { put("session_id", liveIdFor(id)) }),
     )
+
+    // The session-authority handlers refuse extra keys, so send only these.
+
+    /** `subagent.list {session_id (LIVE)}`: the delegate agents Hermes still has for the chat. */
+    suspend fun subagents(id: String): List<Subagent> = subagentRoster(
+        socket.call("subagent.list", buildJsonObject { put("session_id", liveIdFor(id)) }),
+        id,
+    )
+
+    /** `subagent.steer`: true when queued, false when rejected; any other answer is a failure. */
+    suspend fun steerSubagent(id: String, subagentId: String, text: String): Boolean {
+        val result = socket.call("subagent.steer", subagentParams(id, subagentId) { put("text", text) })
+        return when (((result as? JsonObject)?.get("status") as? JsonPrimitive)?.contentOrNull) {
+            "queued" -> true
+            "rejected" -> false
+            else -> error("subagent.steer didn't say whether it was queued")
+        }
+    }
+
+    /** `subagent.interrupt`: false when Hermes no longer runs that agent for this chat. */
+    suspend fun interruptSubagent(id: String, subagentId: String): Boolean {
+        val result = socket.call("subagent.interrupt", subagentParams(id, subagentId))
+        return ((result as? JsonObject)?.get("found") as? JsonPrimitive)?.booleanOrNull
+            ?: error("subagent.interrupt didn't say whether it found the agent")
+    }
+
+    /** `subagent.tail`: the end of one agent's live output. */
+    suspend fun tailSubagent(id: String, subagentId: String): SubagentTail =
+        SubagentTail.from(socket.call("subagent.tail", subagentParams(id, subagentId)))
+
+    private fun subagentParams(id: String, subagentId: String, more: JsonObjectBuilder.() -> Unit = {}) = buildJsonObject {
+        put("session_id", liveIdFor(id))
+        put("subagent_id", subagentId)
+        more()
+    }
 
     /** `session.control {session_id (LIVE), action[, args: {index}]}`; [index] is a criterion's place, from 1. */
     suspend fun runSessionControl(id: String, action: SessionControlAction, index: Int? = null): SessionControlAnswer =

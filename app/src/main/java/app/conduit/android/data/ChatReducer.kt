@@ -147,7 +147,7 @@ object ChatReducer {
             // The context window, the prompt cache and the dock live outside the
             // transcript; ChatViewModel keeps them (plan 2, task 2.7).
             is StreamEvent.ContextUpdated, is StreamEvent.UsageTick, is StreamEvent.SessionRuntime,
-            is StreamEvent.SessionControl -> s
+            is StreamEvent.SessionControl, is StreamEvent.SubagentUpdate -> s
         }
     }
 
