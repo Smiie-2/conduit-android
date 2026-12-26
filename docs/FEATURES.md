@@ -2239,8 +2239,9 @@ host, over the dashboard's own routes. Both ask first.
   finished restart command (while the old process ID no longer serves) counts at
   once. Otherwise a gateway still serving 30 s after the request counts as
   restarted, even if it was never seen going down. After 600 s, or 90 s after
-  the restart command finished, it says the gateway isn't back yet. Hermes interrupts running turns for a restart, although the confirmation
-  (iOS' words) says running sessions reconnect.
+  the restart command finished, it says the gateway isn't back yet. Hermes
+  interrupts running turns for a restart, although the confirmation (iOS'
+  words) says running sessions reconnect.
 - **Hermes** shows the host's version, whether an update is available with up to
   six commit summaries, and **Check for Updates**. **Update Hermes** appears
   when the dashboard can apply the update, and Conduit follows it through the
