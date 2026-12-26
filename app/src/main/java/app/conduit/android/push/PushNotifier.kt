@@ -459,7 +459,7 @@ class PushNotifier(
         tracker.reconcileKeys(
             activeKeys = activeSbns.mapTo(HashSet()) { NotificationTracker.NotificationKey(it.id, it.tag.clean()) },
             hydrated = activeSbns.mapNotNull { sbn ->
-                sbn.notification?.extras?.let { entryFromExtras(sbn.id, it, sbn.tag) }
+                sbn.notification?.extras?.let { entryFromExtras(sbn.id, it, sbn.tag) }?.copy(postedAtMs = sbn.postTime)
             },
         )
     }
@@ -946,6 +946,7 @@ class PushNotifier(
                     notificationId, trackedType, profile, trackedSessions, roomId, workRef,
                     waitId, waitKind, trackedDashboardId, conversationKey = conversationKey,
                     workRefs = listOfNotNull(workRef).toSet(),
+                    actionable = decisionObj != null || routing?.get("call") is JsonObject,
                 ),
                 mergeExisting = groupedKey != null,
             )
@@ -1288,6 +1289,7 @@ class PushNotifier(
         private const val EXTRA_TRACK_DASHBOARD_ID = "app.conduit.android.push.track_dashboard_id"
         private const val EXTRA_TRACK_CONVERSATION_KEY = "app.conduit.android.push.track_conversation_key"
         private const val EXTRA_TRACK_WORK_REFS = "app.conduit.android.push.track_work_refs"
+        private const val EXTRA_TRACK_ACTIONABLE = "app.conduit.android.push.track_actionable"
         private const val EXTRA_TRACK_DETAIL = "app.conduit.android.push.track_detail"
         private const val MAX_CONVERSATION_MESSAGES = 8
         private val WORK_REF_PATTERN = Regex("^W[0-9]{1,6}$", RegexOption.IGNORE_CASE)
@@ -1310,6 +1312,7 @@ class PushNotifier(
             entry.waitKind.clean()?.let { putString(EXTRA_TRACK_WAIT_KIND, it) }
             entry.dashboardId.clean()?.let { putString(EXTRA_TRACK_DASHBOARD_ID, it) }
             entry.conversationKey.clean()?.let { putString(EXTRA_TRACK_CONVERSATION_KEY, it) }
+            if (entry.actionable) putBoolean(EXTRA_TRACK_ACTIONABLE, true)
         }
 
         /** Reconstructs a tracked entry from an active Android notification's extras. */
@@ -1347,6 +1350,7 @@ class PushNotifier(
                 tag = tag.clean(),
                 conversationKey = conversationKey,
                 workRefs = workRefs,
+                actionable = extras.getBoolean(EXTRA_TRACK_ACTIONABLE, false),
             )
         }
 

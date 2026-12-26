@@ -115,7 +115,11 @@ data class HostClear(
     val chat: String? = null,
     val requestId: String? = null,
     val room: String? = null,
-)
+    /** When the host recorded it, in epoch seconds by the host's clock. */
+    val atSeconds: Double? = null,
+) {
+    val atMs: Long? get() = atSeconds?.let { (it * 1000).toLong() }
+}
 
 /** One recent chat row from `GET /api/profiles/sessions`, trimmed to what reply polling checks. */
 data class SessionActivityRow(
@@ -256,6 +260,9 @@ class DirectHostPushWatcher(
 
     /** Not [pollMutex]: a slow feed read between sweeps must not hold up an incoming call's ring. */
     private val feedsMutex = Mutex()
+
+    /** Completion clears the sweep in progress has read, by profile; guarded by [pollMutex]. */
+    private val sweepReads = java.util.concurrent.CopyOnWriteArrayList<Pair<String, HostClear>>()
 
     /** The profiles the last full sweep covered, for the feed checks between sweeps. */
     @Volatile private var sweptProfiles: List<String> = emptyList()
@@ -535,6 +542,7 @@ class DirectHostPushWatcher(
         var anySuccess = false
         var anyTransientError = false
         currentSweepError = null
+        sweepReads.clear()
         try {
             runGuarded(Unit) { ensureCapabilities?.invoke() }
 
@@ -643,6 +651,7 @@ class DirectHostPushWatcher(
         val target = profile.trim().ifEmpty { DEFAULT_PROFILE }
         val startGeneration = replyCursorGeneration
         val nowMs = clock()
+        sweepReads.clear()
         runSupported(CLEARS_PATH, nowMs, target) { pollClears(target) }
         val waiting = runSupported(WAITING_PATH, nowMs, target) { pollWaiting(target, nowMs) } as? PollOutcome.Ok
         val overdue = announceHeldPulseReplies(startGeneration)
@@ -713,7 +722,9 @@ class DirectHostPushWatcher(
                     chat = entry.str("chat"),
                     requestId = entry.str("request_id"),
                     room = entry.str("room"),
+                    atSeconds = (entry["at"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it > 0 },
                 )
+                if (clear.kind == "completion") sweepReads += profile to clear
                 runGuarded(Unit) { apply(profile, clear) }
             }
         }
@@ -825,7 +836,7 @@ class DirectHostPushWatcher(
                         continue
                     }
 
-                    val enrichedAlert = entry.alert.copy(body = enrichedBody, dashboardId = origin)
+                    val enrichedAlert = entry.alert.copy(body = enrichedBody, dashboardId = origin, sentAtSeconds = ts)
                     if (pulseHome != null && entry.alert.sessionId == pulseHome) {
                         // A card answers for the last Pulse-chat reply before it. Pulse can stamp
                         // it a moment before the reply is noted.
@@ -855,8 +866,7 @@ class DirectHostPushWatcher(
                         }
                     }
                     try {
-                        onAlert(enrichedAlert)
-                        count += 1
+                        if (announce(enrichedAlert)) count += 1
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Throwable) {
@@ -1159,8 +1169,7 @@ class DirectHostPushWatcher(
                 profileName = profileName,
             )
             try {
-                onAlert(alert)
-                dispatched += 1
+                if (announce(alert)) dispatched += 1
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
@@ -1355,6 +1364,7 @@ class DirectHostPushWatcher(
                     sessionTitle = title,
                     title = title,
                     body = summary,
+                    sentAtSeconds = updatedAt.takeIf { it > 0 }?.let { it / 1000.0 },
                     place = ref,
                     collapseId = "direct-workstream-$profile-$ref",
                 )
@@ -1382,8 +1392,7 @@ class DirectHostPushWatcher(
             if (replyCursorGeneration != startGeneration) return count
             if (hasSeenScoped(alert.id)) continue
             try {
-                onAlert(alert)
-                count += 1
+                if (announce(alert)) count += 1
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
@@ -1392,6 +1401,21 @@ class DirectHostPushWatcher(
             claimScoped(alert.id)
         }
         return count
+    }
+
+    /** Posts [alert] unless it is a reply or failed turn this sweep read as already seen elsewhere. */
+    private fun announce(alert: DirectAlert): Boolean {
+        val at = alert.sentAtSeconds
+        val read = at != null && (alert.type == "response.ready" || alert.type == "turn.failed") &&
+            alert.decision == null && alert.call == null &&
+            sweepReads.any { (profile, clear) ->
+                val ids = clear.sessionIds + listOfNotNull(clear.chat)
+                profile.equals(alert.profile, ignoreCase = true) && at <= (clear.atSeconds ?: 0.0) &&
+                    ((listOfNotNull(alert.sessionId, alert.durableSessionId) + alert.sessionIds).any { it in ids } ||
+                        (clear.room != null && clear.room.equals(alert.roomId, ignoreCase = true)))
+            }
+        if (!read) onAlert(alert)
+        return !read
     }
 
     /** A held reply no sweep has settled by [dueByMs]: announced rather than lost. */
@@ -2152,6 +2176,7 @@ class DirectHostPushWatcher(
                 sessionTitle = displaySessionTitle,
                 title = displaySessionTitle,
                 body = preview.text,
+                sentAtSeconds = stampSeconds,
                 collapseId = "direct-reply-$profile-${session.id}",
                 place = place,
                 isBotChat = session.isBotChat,

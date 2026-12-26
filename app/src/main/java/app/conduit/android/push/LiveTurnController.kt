@@ -347,7 +347,9 @@ class LiveTurnController(
         }
     }
 
-    fun clearFinishedForChat(sessionIds: Collection<String>) = clearMatching(sessionIds, includeRunning = false)
+    /** With [atOrBeforeMs], only turns known to have ended by then. */
+    fun clearFinishedForChat(sessionIds: Collection<String>, atOrBeforeMs: Long? = null) =
+        clearMatching(sessionIds, includeRunning = false, atOrBeforeMs)
 
     fun clearForChat(sessionIds: Collection<String>) = clearMatching(sessionIds, includeRunning = true)
 
@@ -357,13 +359,14 @@ class LiveTurnController(
         }
     }
 
-    private fun clearMatching(sessionIds: Collection<String>, includeRunning: Boolean) {
+    private fun clearMatching(sessionIds: Collection<String>, includeRunning: Boolean, atOrBeforeMs: Long? = null) {
         val clean = sessionIds.cleanSet()
         if (clean.isEmpty()) return
         synchronized(lock) {
             if (includeRunning) early.removeAll { buf -> buf.sessionIds.any { it in clean } }
             val toCancel = turns.values
                 .filter { (includeRunning || !it.isRunning) && it.attributes.sessionIds.any { id -> id in clean } }
+                .filter { atOrBeforeMs == null || (it.state.endedAtMs ?: Long.MAX_VALUE) <= atOrBeforeMs }
                 .map { it.key }
                 .mapNotNull { removeTurnLocked(it)?.notificationId }
             if (toCancel.isNotEmpty()) enqueueOpLocked(NotifyOp.Cancel(toCancel))

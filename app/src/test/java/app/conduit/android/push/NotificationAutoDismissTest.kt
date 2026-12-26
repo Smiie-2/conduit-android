@@ -608,7 +608,7 @@ class NotificationAutoDismissTest {
         notifier.applyClear("default", HostClear("waiting", listOf("chat-a"), requestId = "req-q"))
         assertEquals(setOf(reply, approval, asked, work), activeIds())
         assertFalse(question in activeIds())
-        notifier.applyClear("default", HostClear("waiting", listOf("chat-a")))
+        notifier.applyClear("default", HostClear("waiting", listOf("chat-a"), atSeconds = secondsFromNow(60)))
 
         assertEquals(setOf(reply, asked, work), activeIds())
     }
@@ -649,5 +649,71 @@ class NotificationAutoDismissTest {
         newNotifier().applyClear("default", HostClear("completion", listOf("chat-a")))
 
         assertEquals(emptySet<Int>(), activeIds())
+    }
+
+    private fun secondsFromNow(offset: Int) = System.currentTimeMillis() / 1000.0 + offset
+
+    @Test
+    fun aClearLeavesWhatWasPostedAfterIt() {
+        val notifier = newNotifier()
+        // The next approval of the same turn, and a later failure, are up before the earlier clear is read.
+        val approval = notifier.waiting("approval.needed", "req-b", "chat-a")
+        val failed = notifier.postAlert("turn.failed", "failed", sessionId = "chat-b")
+
+        notifier.applyClear("default", HostClear("waiting", listOf("chat-a"), atSeconds = secondsFromNow(-60)))
+        notifier.applyClear("default", HostClear("completion", listOf("chat-b"), atSeconds = secondsFromNow(-60)))
+        assertEquals(setOf(approval, failed), activeIds())
+        notifier.applyClear("default", HostClear("waiting", listOf("chat-a"), atSeconds = secondsFromNow(60)))
+        notifier.applyClear("default", HostClear("completion", listOf("chat-b"), atSeconds = secondsFromNow(60)))
+
+        assertEquals(emptySet<Int>(), activeIds())
+    }
+
+    @Test
+    fun aClearWithoutATimeTakesOnlyTheWaitItNamesByRequest() {
+        val notifier = newNotifier()
+        val approval = notifier.waiting("approval.needed", "req-a", "chat-a")
+        val question = notifier.waiting("input.needed", "req-q", "chat-a", NotificationTracker.WAIT_KIND_CLARIFY)
+
+        notifier.applyClear("default", HostClear("waiting", listOf("chat-a")))
+        assertEquals(setOf(approval, question), activeIds())
+        notifier.applyClear("default", HostClear("waiting", requestId = "req-q"))
+
+        assertEquals(setOf(approval), activeIds())
+    }
+
+    @Test
+    fun afterARestartTheShadesPostTimeBoundsAClear() {
+        val approval = newNotifier().waiting("approval.needed", "req-a", "chat-a")
+        val posted = manager.activeNotifications.single().postTime / 1000.0
+        val restarted = newNotifier()
+
+        restarted.applyClear("default", HostClear("waiting", listOf("chat-a"), atSeconds = posted - 60))
+        assertEquals(setOf(approval), activeIds())
+        restarted.applyClear("default", HostClear("waiting", listOf("chat-a"), atSeconds = posted + 60))
+
+        assertEquals(emptySet<Int>(), activeIds())
+    }
+
+    @Test
+    fun aReplyCarryingACardOrACallIsNotCleared() {
+        val card = buildJsonObject { put("kind", "approval") }
+        fun PushNotifier.reply(id: String, decision: Boolean = false, call: Boolean = false) = postDirectNotification(
+            DirectAlert(
+                id = id,
+                type = "response.ready",
+                profile = "default",
+                sessionId = id,
+                decision = card.takeIf { decision },
+                call = card.takeIf { call },
+            ),
+        )
+        newNotifier().run { reply("with-card", decision = true); reply("with-call", call = true) }
+        val before = activeIds()
+        assertEquals(2, before.size)
+
+        newNotifier().applyClear("default", HostClear("completion", listOf("with-card", "with-call")))
+
+        assertEquals(before, activeIds())
     }
 }

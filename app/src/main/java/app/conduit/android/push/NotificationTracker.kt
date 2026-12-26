@@ -31,6 +31,10 @@ class NotificationTracker {
         val tag: String? = null,
         val conversationKey: String? = null,
         val workRefs: Set<String> = emptySet(),
+        /** When it was posted, by this phone's clock. */
+        val postedAtMs: Long? = null,
+        /** Carries a card to answer or a call, which reading the chat elsewhere leaves up. */
+        val actionable: Boolean = false,
     ) {
         val key: NotificationKey get() = NotificationKey(notificationId, tag)
 
@@ -99,6 +103,8 @@ class NotificationTracker {
             tag = entry.tag.clean(),
             conversationKey = entry.conversationKey.clean(),
             workRefs = cleanWorkRefs,
+            postedAtMs = entry.postedAtMs ?: System.currentTimeMillis(),
+            actionable = entry.actionable,
         )
         val existing = if (mergeExisting) active[normalized.key]?.takeIf { !it.isWaiting && !normalized.isWaiting } else null
         val stored = existing?.let {
@@ -107,6 +113,7 @@ class NotificationTracker {
                 workRefs = mergeRecent(it.allWorkRefs, normalized.allWorkRefs),
                 workRef = normalized.workRef ?: it.workRef,
                 conversationKey = normalized.conversationKey ?: it.conversationKey,
+                actionable = normalized.actionable || it.actionable,
             )
         } ?: normalized
         active[stored.key] = stored
@@ -200,19 +207,26 @@ class NotificationTracker {
      * What another device's [clear] makes stale (iOS `NotificationClear.identifiers`): a read takes
      * finished replies, an answer takes approvals and in-chat questions, and one naming a request
      * only that one. Only within the clear's own profile and dashboard.
+     *
+     * The log can be read minutes late, so it only takes what was posted by the time the host
+     * recorded it; without that time, no wait it doesn't name by request. The two times come from
+     * different clocks: a phone running behind the host by more than the gap between a clear and the
+     * next alert can still lose that alert, and one running ahead keeps what it should drop.
      */
     fun takeForClear(profile: String, clear: HostClear, dashboardId: String?): List<NotificationKey> {
         val ids = (clear.sessionIds + listOfNotNull(clear.chat)).cleanSet()
         val room = clear.room.clean()
         val request = clear.requestId.clean()
+        val at = clear.atMs
         return takeMatchingKeys { entry ->
             if (!entry.matchesDashboard(dashboardId) || !entry.matchesProfile(profile)) return@takeMatchingKeys false
+            if (at != null && (entry.postedAtMs ?: Long.MAX_VALUE) > at) return@takeMatchingKeys false
             val named = entry.sessionIds.any { it in ids } || (room != null && entry.roomId.equals(room, ignoreCase = true))
             when (clear.kind) {
-                "completion" -> entry.type in ROOM_COLLAPSE_TYPES && named
+                "completion" -> entry.type in ROOM_COLLAPSE_TYPES && !entry.actionable && named
                 "waiting" -> (entry.type == "approval.needed" || entry.type == "input.needed") &&
                     entry.waitKind != WAIT_KIND_ASKED && entry.waitKind != WAIT_KIND_WORKSTREAM &&
-                    if (request != null) entry.waitId == request else named
+                    if (request != null) entry.waitId == request else named && at != null
                 else -> false
             }
         }

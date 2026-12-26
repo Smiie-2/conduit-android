@@ -820,4 +820,31 @@ class LiveTurnProgressTest {
 
         override fun activeNotifications(): List<AdoptedTurnNotification> = initialActive
     }
+
+    @Test
+    fun controllerClearFinishedForChatKeepsATurnThatEndedAfterTheClear() = runTest {
+        val fake = FakeTurnNotifier()
+        val controller = LiveTurnController(
+            scope = this,
+            isEnabled = { true },
+            notifier = fake,
+            clock = { 1_000L },
+            ioDispatcher = EmptyCoroutineContext,
+        )
+        controller.turnStarted(setOf("s-done"), "s-done", "s-done", "Finished", "default", dashboardId = "d1")
+        runCurrent()
+        val id = fake.posts.last().notificationId
+        controller.observe(StreamEvent.MessageComplete("s-done", "m1", "ok"))
+        runCurrent()
+
+        controller.clearFinishedForChat(setOf("s-done"), atOrBeforeMs = 999L)
+        runCurrent()
+        assertFalse(id in fake.cancelled)
+        controller.clearFinishedForChat(setOf("s-done"), atOrBeforeMs = 1_000L)
+        runCurrent()
+
+        assertTrue(id in fake.cancelled)
+        controller.endAll()
+        runCurrent()
+    }
 }

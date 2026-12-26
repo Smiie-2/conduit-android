@@ -1007,7 +1007,7 @@ class ConduitApp : Application() {
             onClear = { profile, clear ->
                 pushNotifier.applyClear(profile, clear)
                 if (clear.kind == "completion") {
-                    liveTurnController.clearFinishedForChat(clear.sessionIds + listOfNotNull(clear.chat))
+                    liveTurnController.clearFinishedForChat(clear.sessionIds + listOfNotNull(clear.chat), clear.atMs)
                 }
             },
             // Issue #208: 20 s on screen or without the socket, 5 min off screen with it, stretched

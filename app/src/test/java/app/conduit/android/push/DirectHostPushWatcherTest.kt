@@ -2650,4 +2650,68 @@ class DirectHostPushWatcherTest {
         assertEquals(listOf("after" to "3"), host.queries.last())
         assertEquals(1, host.applied().size)
     }
+
+    @Test
+    fun `a clear carries the time the host recorded it`() = runBlocking {
+        val host = ClearHost(seq = 1)
+        val watcher = host.watcher()
+        watcher.pollOnce()
+        host.seq = 2
+        host.clears = """{"seq":2,"at":1800000000.5,"kind":"completion","session_ids":["s"]}"""
+        watcher.pollOnce()
+
+        assertEquals(listOf("clear work ${HostClear("completion", listOf("s"), atSeconds = 1800000000.5)}"), host.applied())
+    }
+
+    @Test
+    fun `a reply or failed turn read before this sweep is not posted`() = runBlocking {
+        var second = false
+        val posted = mutableListOf<Pair<String, String?>>()
+        val cursors = mutableMapOf<String, Double>()
+        val watcher = DirectHostPushWatcher(
+            dashboard = DashboardRequest { _, path, _, _, _ ->
+                json(
+                    when (path) {
+                        DirectHostPushWatcher.CLEARS_PATH -> if (!second) """{"seq":1}""" else
+                            """{"seq":2,"clears":[{"seq":2,"at":10,"kind":"completion","session_ids":["s","u"]}]}"""
+                        DirectHostPushWatcher.WAITING_PATH -> if (!second) """{"waiting":[],"replies":[],"now":4}""" else
+                            """{"waiting":[{"id":"apr","kind":"approval","session_ids":["s"]}],"now":20,"replies":[
+                                {"id":"r-s","kind":"reply","session_id":"s","at":5},
+                                {"id":"r-t","kind":"reply","session_id":"t","at":6},
+                                {"id":"r-u","kind":"reply","session_id":"u","at":15}]}"""
+                        DirectHostPushWatcher.WORKSTREAMS_PATH ->
+                            """{"work":[{"ref":"W1","status":"${if (second) "failed" else "running"}","updated_at":5,"session_ids":["s"]}]}"""
+                        else -> "{}"
+                    },
+                )
+            },
+            activeProfile = { "work" },
+            isSignedIn = { true },
+            memory = DirectPollMemory(InMemoryPushStore()),
+            readReplyCursor = { cursors[it] },
+            writeReplyCursor = { key, value -> cursors[key] = value },
+            onAlert = { posted += it.type to it.sessionId },
+            onClear = { _, _ -> },
+        )
+        watcher.pollOnce()
+        second = true
+        watcher.pollOnce()
+
+        val expected = listOf("approval.needed" to "s", "response.ready" to "t", "response.ready" to "u")
+        assertEquals(expected, posted)
+        watcher.pollOnce()
+        assertEquals(expected, posted)
+    }
+
+    @Test
+    fun `a restart right after a reset takes the newest seq`() = runBlocking {
+        val host = ClearHost(seq = 40)
+        val watcher = host.watcher()
+        watcher.pollOnce()
+        host.seq = 0
+        watcher.pollOnce()
+        host.watcher().pollOnce()
+
+        assertEquals(emptyList<Pair<String, String>>(), host.queries.last())
+    }
 }
