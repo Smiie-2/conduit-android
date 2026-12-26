@@ -203,6 +203,126 @@ class ConnectionTest {
 
     private fun methods(): List<String> = recordedRequests.toList()
 
+    // --- restart gateway and update Hermes ---
+
+    /**
+     * A dashboard with a socket, the maintenance routes and, for loopback, a page holding [token].
+     * With [guarded], REST calls need the current token. [requests] lists the REST paths asked for.
+     */
+    private inner class HostDashboard(private val guarded: Boolean = false) {
+        @Volatile var token = "first"
+        val requests = CopyOnWriteArrayList<String>()
+
+        private fun answer(request: RecordedRequest): MockResponse {
+            val path = request.path.orEmpty()
+            if (path.startsWith("/api/ws")) return MockResponse().withWebSocketUpgrade(FakeServer(respond = autoRespond()))
+            if (path == "/") return MockResponse().setBody("""<script>window.__HERMES_SESSION_TOKEN__="$token";</script>""")
+            requests += path
+            if (guarded && request.getHeader("X-Hermes-Session-Token") != token) return MockResponse().setResponseCode(401)
+            return MockResponse().setBody(
+                when {
+                    path.startsWith("/api/hermes/update/check") -> """{"current_version":"2.0","update_available":false}"""
+                    path == "/api/hermes/update" -> """{"ok":true,"name":"hermes-update","action_id":"A"}"""
+                    path.startsWith("/api/actions/hermes-update") -> """{"running":true,"lines":[]}"""
+                    else -> """{"ok":true,"features":[]}"""
+                },
+            )
+        }
+
+        fun serve(on: MockWebServer) {
+            on.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = answer(request)
+            }
+        }
+
+        fun polls() = requests.count { it.startsWith("/api/actions/") }
+    }
+
+    private val updating = HermesUpdateState.Updating(HermesUpdateStep.Updating, null)
+
+    private suspend fun awaitUpdate(conn: Connection, test: (HermesUpdateState) -> Boolean) {
+        withTimeout(10_000) { conn.hostMaintenance.update.first(test) }
+    }
+
+    private suspend fun signedInUpdating(dashboard: HostDashboard, creds: Credentials = tokenCreds()): Connection {
+        dashboard.serve(server)
+        val conn = connection()
+        conn.signIn(creds)
+        conn.hostMaintenance.updateHermes()
+        awaitUpdate(conn) { it == updating }
+        return conn
+    }
+
+    @Test
+    fun `no gateway restart or check starts while Hermes updates`() = runBlocking {
+        val dashboard = HostDashboard()
+        val conn = signedInUpdating(dashboard)
+
+        conn.hostMaintenance.restartGateway()
+        conn.hostMaintenance.checkUpdate(force = true)
+
+        assertEquals(GatewayRestartState.Idle, conn.hostMaintenance.restart.value)
+        assertTrue(conn.hostMaintenance.update.value is HermesUpdateState.Updating)
+        delay(200)
+        assertFalse(dashboard.requests.any { it == "/api/gateway/restart" || it.startsWith("/api/hermes/update/check") })
+    }
+
+    @Test
+    fun `signing out forgets an update and stops following it`() = runBlocking {
+        val dashboard = HostDashboard()
+        val conn = signedInUpdating(dashboard)
+
+        conn.signOut()
+
+        assertEquals(HermesUpdateState.Idle, conn.hostMaintenance.update.value)
+        val asked = dashboard.requests.size
+        delay(2_500)
+        assertEquals(asked, dashboard.requests.size)
+    }
+
+    @Test
+    fun `an update is still followed after a reconnect to the same dashboard`() = runBlocking {
+        val dashboard = HostDashboard()
+        val conn = signedInUpdating(dashboard)
+
+        conn.resumeSaved(conn.savedCredentials()!!)
+        val polls = dashboard.polls()
+
+        withTimeout(10_000) { while (dashboard.polls() < polls + 2) delay(50) }
+        assertTrue(conn.hostMaintenance.update.value is HermesUpdateState.Updating)
+    }
+
+    @Test
+    fun `an update is never followed on another dashboard`() = runBlocking {
+        val conn = signedInUpdating(HostDashboard())
+        val other = MockWebServer()
+        val second = HostDashboard().also { it.serve(other) }
+        other.start()
+        try {
+            conn.signIn(Credentials(other.url("/").toString().trimEnd('/'), AuthMode.Token("abc"), "default"))
+
+            assertEquals(HermesUpdateState.Idle, conn.hostMaintenance.update.value)
+            delay(2_500)
+            assertEquals(0, second.polls())
+        } finally {
+            conn.signOut()
+            fakeServers.forEach { it.closeServerSocketIfOpen() }
+            runCatching { other.shutdown() }
+        }
+    }
+
+    @Test
+    fun `a loopback dashboard's new token is read after it restarts`() = runBlocking {
+        val dashboard = HostDashboard(guarded = true)
+        val conn = signedInUpdating(dashboard, Credentials(baseUrl(), mode = null, profile = "default"))
+
+        // The dashboard restarts on the new version with a new session token.
+        dashboard.token = "second"
+
+        awaitUpdate(conn) { (it as? HermesUpdateState.Updating)?.step == HermesUpdateStep.Restarting }
+        awaitUpdate(conn) { it == updating }
+    }
+
     // --- sign in ---
 
     @Test

@@ -266,6 +266,30 @@ class Connection(
     val servesWorkAdopt: Boolean get() = _pluginCapabilities.value.servesWorkAdopt
     val servesWorkCallEnded: Boolean get() = _pluginCapabilities.value.servesWorkCallEnded
 
+    /** Restart Gateway and Update Hermes on the dashboard signed in to. */
+    val hostMaintenance = HostMaintenance(scope, ::hostRequest) {
+        // The chat socket goes through the dashboard, so it normally stays up.
+        if (state.value != SocketState.Open) savedCredentials()?.let(::resumeSaved)
+    }
+
+    /**
+     * Requests to the dashboard signed in to now. A sign-in to another one
+     * resets [hostMaintenance], and nothing here is ever sent to it.
+     */
+    private fun hostRequest(): HostRequest? {
+        val dashboard = normalizeDashboardScope(savedCredentials()?.baseUrl).ifEmpty { return null }
+        return HostRequest { method, path, query, timeoutMs ->
+            val client = restClientFor(dashboard) ?: throw CancellationException("dashboard changed")
+            try {
+                client.json(method, path, query, callTimeoutMs = timeoutMs, sendOnce = method == "POST")
+            } catch (e: DashboardHttpException) {
+                // A restarted loopback dashboard has a new session token: the next request reads it again.
+                if (e.status == 401 && credentials?.mode == null) rest = null
+                throw e
+            }
+        }
+    }
+
     /** Approval choices understood by the gateway. */
     val approvalChoices: List<String> get() = ChatReducer.APPROVAL_CHOICES
 
@@ -550,6 +574,7 @@ class Connection(
             val prevDash = credentials?.baseUrl?.trim()?.trimEnd('/')?.lowercase()
             val prevProf = credentials?.profile
             val nextDash = nextDashScope
+            if (prevDash != nextDash) hostMaintenance.reset()
             credentials = latest
             store.save(latest)
             _dashboardProfile.value = latest.profile
@@ -650,7 +675,10 @@ class Connection(
         val previousDashboard = credentials?.baseUrl?.trim()?.trimEnd('/')?.lowercase()
         val previousProfile = credentials?.profile
         val nextDashboard = normalizeDashboardScope(c.baseUrl)
-        if (previousDashboard != nextDashboard) openSocketOwner = null
+        if (previousDashboard != nextDashboard) {
+            openSocketOwner = null
+            hostMaintenance.reset()
+        }
         val samePassword = c.mode is AuthMode.Password &&
             credentials?.mode == c.mode &&
             credentials?.baseUrl?.let(::normalizeDashboardBase) == normalizeDashboardBase(c.baseUrl)
@@ -706,6 +734,7 @@ class Connection(
     private fun close(endsSignIn: Boolean) {
         synchronized(lifecycleLock) {
             ++lifecycleGen
+            hostMaintenance.reset()
             manualClose = true
             signedIn = false
             credentials = null
