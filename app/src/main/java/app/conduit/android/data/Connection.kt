@@ -2667,7 +2667,9 @@ class Connection(
         body: JsonObject? = null,
         useConduitProfileParam: Boolean = usesConduitProfileParam &&
             path.startsWith(NotifierPluginCapabilities.CONDUIT_PUSH_PREFIX) &&
-            path != "${NotifierPluginCapabilities.CONDUIT_PUSH_PREFIX}waiting",
+            // These routes read `profile` only.
+            listOf("waiting", "notifications/clear", "notifications/clears")
+                .none { path == NotifierPluginCapabilities.CONDUIT_PUSH_PREFIX + it },
         callTimeoutMs: Long? = null,
     ): JsonObject = restClient().json(
         method,

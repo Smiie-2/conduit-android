@@ -9,6 +9,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -21,6 +22,9 @@ import kotlinx.serialization.json.put
  *
  * Serializes network writes with [sendMutex] so a release can never race ahead
  * of or overtake a newer hold. Older hosts returning 404/405/501 back off quietly.
+ *
+ * Opening a chat or room also reports it read (`POST /notifications/clear`), so the
+ * user's other devices drop its finished-reply notifications.
  */
 class ChatOnScreenSync(
     private val dashboard: DashboardRequest,
@@ -80,6 +84,30 @@ class ChatOnScreenSync(
         }
     }
 
+    /** Reports group room [roomId] read, like a chat. */
+    fun reportRoomRead(profile: String?, roomId: String) {
+        val target = profile?.trim()?.ifEmpty { null } ?: DirectHostPushWatcher.DEFAULT_PROFILE
+        report(target, synchronized(lock) { dashboardEpoch }) {
+            put("kind", "completion")
+            put("room", roomId)
+        }
+    }
+
+    /** Best effort and once: a failure, or a host without the route, is ignored. */
+    private fun report(profile: String, epoch: Long, fields: JsonObjectBuilder.() -> Unit) {
+        val body = buildJsonObject(fields)
+        scope.launch {
+            if (synchronized(lock) { dashboardEpoch != epoch } || !isSignedIn()) return@launch
+            try {
+                dashboard.request("POST", CLEAR_PATH, profile, emptyList(), body)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // The other devices keep their notification until it is opened there.
+            }
+        }
+    }
+
     /** Clears endpoint backoff and any active hold (e.g. on dashboard switch or sign-out). */
     fun resetForDashboardChange() {
         unsupportedUntilMs = 0L
@@ -117,6 +145,12 @@ class ChatOnScreenSync(
         generation += 1L
         val gen = generation
         val epoch = dashboardEpoch
+        if (next != null && next != previous) {
+            report(next.profile, epoch) {
+                put("session_ids", buildJsonArray { next.sessionIds.forEach { add(JsonPrimitive(it)) } })
+                put("kind", "completion")
+            }
+        }
         if (pendingReleases.isNotEmpty() && releaseJob?.isActive != true) {
             releaseJob = scope.launch { drainPendingReleases(epoch) }
         }
@@ -185,6 +219,7 @@ class ChatOnScreenSync(
 
     companion object {
         const val ON_SCREEN_PATH = "/api/plugins/conduit_push/notifications/on-screen"
+        const val CLEAR_PATH = "/api/plugins/conduit_push/notifications/clear"
         private const val DEVICE_KIND = "android"
         private const val HOLD_SECONDS = 90
         private const val RENEW_INTERVAL_MS = 30_000L

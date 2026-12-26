@@ -665,6 +665,7 @@ private fun GroupRoomScreen(
         roomStarted = true
         VisibleChat.showRoom(room.roomId, dashboardId = app?.pushService?.signedInDashboardId())
         pushNotifier?.clearForRoom(room.roomId, includeWaiting = false)
+        app?.chatOnScreenSync?.reportRoomRead(app.connection.savedCredentials()?.profile, room.roomId)
         onStopOrDispose {
             roomStarted = false
             VisibleChat.clearRoom(room.roomId)

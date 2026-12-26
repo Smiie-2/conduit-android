@@ -1,7 +1,9 @@
 package app.conduit.android.push
 
+import app.conduit.android.net.DashboardHttpException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -103,5 +105,72 @@ class ChatOnScreenSyncTest {
         runCurrent()
 
         assertTrue("Expected reset to drop queued releases, got $calls", calls.isEmpty())
+    }
+
+    private fun recorder(posts: MutableList<String>, holds: MutableList<Int> = mutableListOf(), status: Int? = null) =
+        DashboardRequest { method, path, profile, _, body ->
+            val obj = body as JsonObject
+            if (path == ChatOnScreenSync.CLEAR_PATH) {
+                posts += "$method $profile $obj"
+                status?.let { throw DashboardHttpException(it, "no route") }
+            } else {
+                holds += obj["hold_s"]!!.jsonPrimitive.int
+            }
+            JsonObject(emptyMap())
+        }
+
+    @Test
+    fun showingAChatReportsItReadOnceAndRenewalsDoNot() = runTest {
+        val posts = mutableListOf<String>()
+        val holds = mutableListOf<Int>()
+        val sync = ChatOnScreenSync(recorder(posts, holds), isSignedIn = { true }, scope = backgroundScope)
+
+        sync.show("work", listOf("live-1", "stored-1"))
+        runCurrent()
+        advanceTimeBy(65_000)
+        sync.show("work", listOf("live-1", "stored-1"))
+        runCurrent()
+
+        assertEquals(listOf("""POST work {"session_ids":["live-1","stored-1"],"kind":"completion"}"""), posts)
+        assertTrue("Expected renewals, got $holds", holds.size >= 3)
+    }
+
+    @Test
+    fun aNewChatIsReportedAndNothingStaleGoesOutAfterADashboardChange() = runTest {
+        val posts = mutableListOf<String>()
+        val sync = ChatOnScreenSync(recorder(posts), isSignedIn = { true }, scope = backgroundScope)
+        sync.show("default", listOf("a"))
+        runCurrent()
+        sync.show("default", listOf("b"))
+        runCurrent()
+        assertEquals(2, posts.size)
+        assertTrue(posts[1].contains("""["b"]"""))
+
+        sync.show("default", listOf("c"))
+        sync.resetForDashboardChange()
+        runCurrent()
+        assertEquals(2, posts.size)
+    }
+
+    @Test
+    fun anOlderHostsMissingClearRouteIsIgnoredAndTheHoldStillGoesOut() = runTest {
+        val posts = mutableListOf<String>()
+        val holds = mutableListOf<Int>()
+        val sync = ChatOnScreenSync(recorder(posts, holds, status = 404), isSignedIn = { true }, scope = backgroundScope)
+        sync.show("default", listOf("a"))
+        runCurrent()
+
+        assertEquals(1, posts.size)
+        assertEquals(listOf(90), holds)
+    }
+
+    @Test
+    fun openingARoomReportsTheRoomRead() = runTest {
+        val posts = mutableListOf<String>()
+        val sync = ChatOnScreenSync(recorder(posts), isSignedIn = { true }, scope = backgroundScope)
+        sync.reportRoomRead("work", "room-7")
+        runCurrent()
+
+        assertEquals(listOf("""POST work {"kind":"completion","room":"room-7"}"""), posts)
     }
 }
