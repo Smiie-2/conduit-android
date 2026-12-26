@@ -1263,12 +1263,12 @@ object AttachmentStaging {
         return UploadFile(bytes, name, mime)
     }
 
-    /** Staged files outlive their drafts (the bubble previews from them), so old ones go at launch. */
-    fun sweepStaleFiles(context: Context, ageMs: Long = 3L * 24 * 60 * 60 * 1000) {
+    /** Sent files stay for the bubble's preview, so old ones go at launch; a draft's files are [keeping]. */
+    fun sweepStaleFiles(context: Context, ageMs: Long = 3L * 24 * 60 * 60 * 1000, keeping: Set<File> = emptySet()) {
         val now = System.currentTimeMillis()
         for (dir in listOf(directory(context), File(context.cacheDir, CAMERA_DIR), replyFilesDirectory(context))) {
             dir.listFiles()?.forEach { file ->
-                if (now - file.lastModified() > ageMs) file.deleteRecursively()
+                if (now - file.lastModified() > ageMs && file.absoluteFile !in keeping) file.deleteRecursively()
             }
         }
     }
