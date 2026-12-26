@@ -167,7 +167,7 @@
     <string name="l_0a915a5987c7" formatted="false">"Unlock %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Use the previous run's output"</string>
     <string name="l_0aa701170603" formatted="false">"Use your existing HTTPS domain"</string>
-    <string name="l_0af9d1d9d310" formatted="false">"%1$s on %2$s"</string>
+    <string name="l_0af9d1d9d310" formatted="false">"%s on %s"</string>
     <string name="l_0b081a8ef476" formatted="false">"Free to use"</string>
     <string name="l_0b09326eddde" formatted="false">"A call is running, so the screenshot is in this profile, not the one the shortcut asked for."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduit ran out of time before it could send this. Nothing was sent; try again."</string>

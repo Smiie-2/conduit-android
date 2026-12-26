@@ -127,7 +127,6 @@
     <string name="l_0a915a5987c7" formatted="false">"%sのロックを解除"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"前回の実行の出力を使用"</string>
     <string name="l_0aa701170603" formatted="false">"既存のHTTPSドメインを使用"</string>
-    <string name="l_0af9d1d9d310" formatted="false">"%1$s（%2$s）"</string>
     <string name="l_0b09326eddde" formatted="false">"通話中のため、スクリーンショットはショートカットが指定したプロファイルではなく、このプロファイルにあります。"</string>
     <string name="l_0b1580469d34" formatted="false">"送信する前に Conduit の時間切れになりました。何も送信されていません。もう一度お試しください。"</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"準備中…"</string>

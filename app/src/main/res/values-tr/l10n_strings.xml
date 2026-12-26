@@ -129,7 +129,6 @@
     <string name="l_0a915a5987c7" formatted="false">"%s kilidini aç"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Önceki çalıştırmanın çıktısını kullan"</string>
     <string name="l_0aa701170603" formatted="false">"Mevcut HTTPS alan adınızı kullanın"</string>
-    <string name="l_0af9d1d9d310" formatted="false">"%1$s %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"Bir arama sürüyor, bu yüzden ekran görüntüsü kestirmenin istediği profilde değil, bu profilde."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduit bunu göndermeden önce süresi doldu. Hiçbir şey gönderilmedi; tekrar deneyin."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Hazırlanıyor…"</string>

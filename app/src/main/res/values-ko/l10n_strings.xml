@@ -127,7 +127,6 @@
     <string name="l_0a915a5987c7" formatted="false">"%s 잠금 해제"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"이전 실행의 출력 사용"</string>
     <string name="l_0aa701170603" formatted="false">"기존 HTTPS 도메인 사용"</string>
-    <string name="l_0af9d1d9d310" formatted="false">"%1$s %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"통화 중이라 스크린샷은 단축어가 요청한 프로필이 아닌 이 프로필에 있습니다."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduit가 보내기 전에 시간이 다 되었습니다. 아무것도 보내지 않았습니다. 다시 시도하세요."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"준비 중…"</string>

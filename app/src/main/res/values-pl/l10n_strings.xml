@@ -133,7 +133,6 @@
     <string name="l_0a915a5987c7" formatted="false">"Odblokuj %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Użyj wyniku poprzedniego uruchomienia"</string>
     <string name="l_0aa701170603" formatted="false">"Użyj istniejącej domeny HTTPS"</string>
-    <string name="l_0af9d1d9d310" formatted="false">"%1$s w %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"Trwa połączenie, więc zrzut ekranu jest w tym profilu, a nie w tym, o który prosił skrót."</string>
     <string name="l_0b1580469d34" formatted="false">"Conduitowi zabrakło czasu, zanim zdążył to wysłać. Nic nie wysłano; spróbuj ponownie."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Przygotowywanie…"</string>

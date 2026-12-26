@@ -131,7 +131,6 @@
     <string name="l_0a915a5987c7" formatted="false">"Desbloquear %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Usar a saída da execução anterior"</string>
     <string name="l_0aa701170603" formatted="false">"Usar seu domínio HTTPS existente"</string>
-    <string name="l_0af9d1d9d310" formatted="false">"%1$s em %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"Há uma chamada em andamento, então a captura está neste perfil, não no que o atalho pediu."</string>
     <string name="l_0b1580469d34" formatted="false">"O Conduit ficou sem tempo antes de conseguir enviar. Nada foi enviado; tente de novo."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Preparando…"</string>

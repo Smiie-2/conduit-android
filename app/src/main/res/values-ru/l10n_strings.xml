@@ -133,7 +133,6 @@
     <string name="l_0a915a5987c7" formatted="false">"Разблокируйте %s"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Использовать вывод предыдущего запуска"</string>
     <string name="l_0aa701170603" formatted="false">"Использовать существующий HTTPS-домен"</string>
-    <string name="l_0af9d1d9d310" formatted="false">"%1$s в %2$s"</string>
     <string name="l_0b09326eddde" formatted="false">"Идёт звонок, поэтому снимок экрана в этом профиле, а не в том, который указала быстрая команда."</string>
     <string name="l_0b1580469d34" formatted="false">"У Conduit закончилось время до отправки. Ничего не отправлено; попробуйте ещё раз."</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Подготовка…"</string>
