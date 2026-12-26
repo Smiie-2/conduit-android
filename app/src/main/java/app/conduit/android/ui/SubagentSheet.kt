@@ -3,6 +3,7 @@ package app.conduit.android.ui
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -270,7 +271,8 @@ private fun AgentCard(controls: Subagents, agent: Subagent, onOutput: () -> Unit
                         tint = ConduitColors.TextSecondary,
                     )
                 }
-                if (agent.controllable) AgentActions(controls, agent.id, card, onOutput)
+                // Always composed: an open dialog and its text outlast the agent.
+                AgentActions(controls, agent, card, onOutput)
             }
             card.note?.let { Note(it, if (card.failed) ConduitColors.Destructive else ConduitColors.TextSecondary) }
             if (expanded) {
@@ -288,14 +290,15 @@ private fun AgentCard(controls: Subagents, agent: Subagent, onOutput: () -> Unit
 }
 
 @Composable
-private fun AgentActions(controls: Subagents, id: String, card: Subagents.Card, onOutput: () -> Unit) {
+private fun AgentActions(controls: Subagents, agent: Subagent, card: Subagents.Card, onOutput: () -> Unit) {
+    val id = agent.id
     var menu by remember { mutableStateOf(false) }
     var steering by rememberSaveable { mutableStateOf(false) }
     var stopping by rememberSaveable { mutableStateOf(false) }
     Box {
         if (card.working) {
             CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), color = ConduitColors.Accent, strokeWidth = 2.dp)
-        } else {
+        } else if (agent.controllable) {
             IconButton(onClick = { menu = true }) {
                 Icon(Icons.Rounded.MoreHoriz, contentDescription = tr("Agent actions"), tint = ConduitColors.TextSecondary)
             }
@@ -376,6 +379,7 @@ private fun LiveOutput(controls: Subagents, agent: Subagent, onDone: () -> Unit)
     val dragged by scroll.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) following = false }
     LaunchedEffect(following, scroll.maxValue) { if (following) scroll.scrollTo(scroll.maxValue) }
+    BackHandler(onBack = onDone)
 
     ConduitSheetHeader(title = agent.goal.ifEmpty { tr("Delegate agent") })
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {

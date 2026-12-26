@@ -1,6 +1,7 @@
 package app.conduit.android.ui
 
 import android.app.Application
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import app.conduit.android.data.AppStrings
+import app.conduit.android.data.ComposerAction
 import app.conduit.android.proto.Subagent
 import app.conduit.android.proto.SubagentLine
 import app.conduit.android.proto.SubagentStatus
@@ -29,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 // 320 dp wide: at 360 or more, Material's dialog with a text field never goes idle under Robolectric.
@@ -104,6 +107,57 @@ class SubagentSheetUiTest {
         openMenu()
         tap("Steer…")
         composeRule.onNode(hasSetTextAction()).assertTextContains("look at tests")
+    }
+
+    @Test
+    fun `typed steer text survives the agent ending`() {
+        conn.subagentList = { listOf(running()) }
+        show(running())
+        openMenu()
+        tap("Steer…")
+        composeRule.onNode(hasSetTextAction()).performTextInput("look at tests")
+        composeRule.runOnUiThread { controls.apply(running().copy(status = SubagentStatus.Completed)) }
+        composeRule.onNode(hasSetTextAction()).assertTextContains("look at tests")
+        tap("Send")
+        node("This agent has already finished.").assertExists()
+        assertTrue(conn.subagentSteers.isEmpty())
+    }
+
+    @Test
+    fun `system Back leaves live output, not the sheet`() {
+        conn.subagentList = { listOf(running()) }
+        conn.subagentOutput = { SubagentTail(true, "compiling") }
+        show(running())
+        openMenu()
+        tap("Live output")
+        // Also waits for the view to be there: runOnUiThread alone would press Back on the list.
+        node("compiling").assertExists()
+        composeRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        node("compiling").assertDoesNotExist()
+        node("Delegate agents").assertExists()
+    }
+
+    @Test
+    fun `the composer's count button shows at rest and while typing, and opens`() {
+        var text by mutableStateOf("")
+        var count by mutableStateOf(0)
+        var opened = 0
+        composeRule.setContent {
+            ConduitTheme {
+                Composer(
+                    text = text, placeholder = "Message", replyReference = null, action = ComposerAction.Send,
+                    onTextChange = {}, onSend = {}, onStop = {}, onSubmitMode = {}, onRemoveReply = {},
+                    agentCount = count, onOpenAgents = { opened++ },
+                )
+            }
+        }
+        val button = composeRule.onNodeWithContentDescription("Delegate agents, 2 active")
+        button.assertDoesNotExist()
+        count = 2
+        button.performClick()
+        text = "a draft"
+        button.performClick()
+        assertEquals(2, opened)
     }
 
     @Test
