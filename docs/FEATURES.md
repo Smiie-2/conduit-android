@@ -1357,7 +1357,8 @@ lines of the matching text and the matched words highlighted.
   filter lists show.
 - A chat Conduit hasn't listed opens on tap and has no menu or time.
 - A Hermes without the search route (`GET /api/sessions/search`) keeps the title
-  search and shows no error. Any other failed search is silent too.
+  search and shows no error. Any other failed search is silent too. After a
+  reconnect, a failed search is asked again for the text in the field.
 - **All** profiles searches titles and previews only.
 
 ### Chat categories
