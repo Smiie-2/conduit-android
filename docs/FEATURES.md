@@ -111,7 +111,9 @@ Picking one connects to its address. While you are signed in to Hermes Cloud,
 an address the portal lists for you, picked or typed, signs in without a
 browser where it would otherwise have offered one: the portal mints a grant for
 that one agent, and Conduit asks again when it runs out. A sleeping agent gets a
-minute to wake for its first ticket. **Sign out of Hermes Cloud** forgets the
+minute to wake: for the first check of a listed address and for its ticket. The
+form's Cloudflare Access token and another dashboard's username, password or
+token are never carried to an agent. **Sign out of Hermes Cloud** forgets the
 portal sign-in on this phone; agents already connected keep their grant until it
 runs out, and then ask you to sign in again. Other addresses sign in as above.
 
