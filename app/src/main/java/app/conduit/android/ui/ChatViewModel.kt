@@ -265,8 +265,10 @@ class ChatViewModel(
         sendSlashPrompt(prompt, if (_source.value.busy) HeldSendMode.Queue else HeldSendMode.Send)
     }
 
-    /** The chat's delegate agents, for their sheet and the waiting line. */
-    val subagents = Subagents(connection, viewModelScope, ::currentSessionTarget)
+    /** The chat's delegate agents, for their sheet and the waiting line. Nothing is asked of another dashboard. */
+    val subagents = Subagents(connection, viewModelScope, {
+        currentSessionTarget()?.takeIf { connection.savedCredentials()?.baseUrl == baseUrl }
+    })
 
     // Show reply speed (iOS `ReplySpeeds`): declared before `init`, which starts its reader.
     private val _replySpeeds = MutableStateFlow<ReplySpeeds?>(null)

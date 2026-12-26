@@ -1,13 +1,16 @@
 package app.conduit.android.ui
 
 import app.conduit.android.data.ChatIds
+import app.conduit.android.data.Credentials
 import app.conduit.android.data.Resumed
+import app.conduit.android.net.AuthMode
 import app.conduit.android.net.RpcError
 import app.conduit.android.proto.StreamEvent
 import app.conduit.android.proto.Subagent
 import app.conduit.android.proto.SubagentLine
 import app.conduit.android.proto.SubagentStatus.Completed
 import app.conduit.android.proto.SubagentStatus.Interrupted
+import app.conduit.android.proto.SubagentStatus.Queued
 import app.conduit.android.proto.SubagentStatus.Running
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -154,6 +157,70 @@ class SubagentsViewModelTest {
         advanceUntilIdle()
         assertEquals(Completed, vm.agents.single().status)
         assertEquals("This agent has already finished.", vm.card().note)
+    }
+
+    @Test
+    fun `a refused Stop or Steer keeps an agent the roster still lists`() = runTest {
+        val vm = openChat()
+        emit(running())
+        conn.subagentList = { listOf(running(session = it)) }
+        conn.subagentStop = { false }
+        conn.subagentSteer = { false }
+        vm.subagents.stop("a1")
+        advanceUntilIdle()
+        assertEquals(Running, vm.agents.single().status)
+        assertEquals("Couldn't reach this agent.", vm.card().note)
+        vm.subagents.steer("a1", "go")
+        advanceUntilIdle()
+        assertEquals(Running, vm.agents.single().status)
+        assertEquals("go", vm.card().draft)
+    }
+
+    @Test
+    fun `a missed start becomes Running from the roster`() = runTest {
+        val vm = openChat()
+        emit(running().copy(status = Queued))
+        conn.subagentList = { listOf(running(session = it)) }
+        vm.subagents.refresh()
+        assertEquals(Running, vm.agents.single().status)
+    }
+
+    @Test
+    fun `a card from two runtimes back ends once the roster omits it`() = runTest {
+        // An id two resumes old reaches no runtime; only the chat's own answers.
+        conn.subagentList = { if (it == "live-c") emptyList() else error("dead runtime") }
+        val controls = Subagents(conn, this, { "live-c" }, { 31_000 })
+        controls.apply(running(session = "live-a"))
+        controls.refresh()
+        assertEquals(Completed, controls.agents.value.single().status)
+    }
+
+    @Test
+    fun `an unlisted card stays through 29 s without news and ends after 31`() = runTest {
+        var clock = 29_000L
+        val controls = Subagents(conn, this, { live }, { clock })
+        controls.apply(running())
+        controls.refresh()
+        assertEquals(Running, controls.agents.value.single().status)
+        clock = 31_000
+        controls.refresh()
+        assertEquals(Completed, controls.agents.value.single().status)
+    }
+
+    @Test
+    fun `nothing is asked of another dashboard the app switched to`() = runTest {
+        conn.saved = Credentials("https://one.example", AuthMode.Token("a"))
+        val vm = openChat()
+        emit(running())
+        conn.subagentLists.clear()
+        conn.saved = Credentials("https://two.example", AuthMode.Token("b"))
+        vm.subagents.refresh()
+        vm.subagents.steer("a1", "go")
+        vm.subagents.stop("a1")
+        assertEquals(null, vm.subagents.tail("a1"))
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), conn.subagentLists)
+        assertTrue(conn.subagentSteers.isEmpty() && conn.subagentStops.isEmpty() && conn.subagentTails.isEmpty())
     }
 
     @Test

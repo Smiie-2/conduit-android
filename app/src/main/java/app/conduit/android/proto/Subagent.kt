@@ -113,23 +113,26 @@ data class Subagent(
 fun List<Subagent>.upsert(update: Subagent): List<Subagent> =
     if (none { it.id == update.id }) this + update else map { if (it.id == update.id) it.merged(update) else it }
 
-/**
- * Gives each [roster] agent without a card one, and moves the known ones to the roster's session
- * unless it was read for a runtime the chat has left ([moving] false).
- */
-fun List<Subagent>.adopting(roster: List<Subagent>, moving: Boolean = true): List<Subagent> {
+/** Gives each [roster] agent without a card one, and moves the known ones to the roster's session. */
+fun List<Subagent>.adopting(roster: List<Subagent>): List<Subagent> {
     val rows = roster.associateBy { it.id }
     return map { card ->
         val row = rows[card.id] ?: return@map card
         // Hermes' own start outranks the first event this phone happened to see.
         val earlier = row.startedAt?.takeIf { card.status.active && it < (card.startedAt ?: Long.MAX_VALUE) }
-        card.copy(startedAt = earlier ?: card.startedAt, sessionId = if (moving) row.sessionId else card.sessionId)
+        // A queued card the roster has running missed its start.
+        val missed = card.status == SubagentStatus.Queued && row.status == SubagentStatus.Running
+        card.copy(
+            status = if (missed) row.status else card.status,
+            startedAt = earlier ?: card.startedAt,
+            sessionId = row.sessionId,
+        )
     } + roster.filter { row -> none { it.id == row.id } }
 }
 
-/** Finishes [sessionId]'s running cards that are no longer listed and had no news since [cutoff]. */
-fun List<Subagent>.reconciled(sessionId: String, liveIds: Set<String>, cutoff: Long): List<Subagent> = map {
-    if (it.controllable && it.sessionId == sessionId && it.updatedAt < cutoff && it.id !in liveIds) {
+/** Finishes the running cards that are no longer listed and had no news since [cutoff]. */
+fun List<Subagent>.reconciled(liveIds: Set<String>, cutoff: Long): List<Subagent> = map {
+    if (it.controllable && it.updatedAt < cutoff && it.id !in liveIds) {
         // It ended unseen, so how long it ran isn't known.
         it.ended(SubagentStatus.Completed, cutoff).copy(duration = null)
     } else {

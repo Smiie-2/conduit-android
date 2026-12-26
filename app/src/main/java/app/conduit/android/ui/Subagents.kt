@@ -40,18 +40,20 @@ class Subagents(
     suspend fun refresh() {
         val open = chat() ?: return
         val cutoff = now() - ROSTER_GRACE_MS
-        // Also the sessions running cards were made under, before a resume moved the chat on.
-        val sessions = setOf(open) + _agents.value.filter { it.controllable }.map { it.sessionId }
-        for (session in sessions) {
-            val roster = attempt { connection.subagents(session) } ?: continue
-            val listed = roster.mapTo(HashSet()) { it.id }
-            _agents.update { it.adopting(roster, moving = session == chat()).reconciled(session, listed, cutoff) }
-        }
+        val roster = attempt { connection.subagents(open) } ?: return
+        if (chat() != open) return
+        val listed = roster.mapTo(HashSet()) { it.id }
+        _agents.update { it.adopting(roster).reconciled(listed, cutoff) }
     }
 
     fun steer(id: String, text: String) {
         val words = text.trim()
         if (words.isEmpty()) return
+        // The agent can end while its new direction is being typed.
+        if (_agents.value.any { it.id == id && !it.status.active }) {
+            _cards.update { it + (id to alreadyFinished()) }
+            return
+        }
         act(id, draft = words) { agent ->
             when {
                 connection.steerSubagent(agent.sessionId, agent.id, words) ->
@@ -78,6 +80,7 @@ class Subagents(
     /** The end of an agent's live output, or null when it couldn't be read. */
     suspend fun tail(id: String): SubagentTail? {
         val agent = _agents.value.firstOrNull { it.id == id && it.hasGatewayId && it.sessionId.isNotEmpty() } ?: return null
+        if (chat() == null) return null
         return attempt { connection.tailSubagent(agent.sessionId, agent.id) }
     }
 
@@ -87,19 +90,20 @@ class Subagents(
         if (_cards.value[id]?.working == true) return
         _cards.update { it + (id to Card(working = true)) }
         scope.launch {
-            val card = attempt { action(agent) } ?: Card(note = tr("Couldn't reach this agent."), failed = true, draft = draft)
+            val card = attempt { if (chat() == null) null else action(agent) }
+                ?: Card(note = tr("Couldn't reach this agent."), failed = true, draft = draft)
             _cards.update { it + (id to card) }
         }
     }
 
     /**
-     * Whether a refused Steer or Stop may end the card. A card from an earlier runtime of the chat
-     * ends only when the runtime Hermes has now doesn't list it either.
+     * Whether a refused Steer or Stop may end the card. The roster lists more than those reach (a
+     * rebuilt parent's children), so only an unlisted agent ends. With no roster to ask, the refusal
+     * counts for the runtime the card was reported on, and not for a later one.
      */
     private suspend fun refusalEnds(agent: Subagent): Boolean {
-        val open = chat()
-        if (open == null || open == agent.sessionId) return true
-        val roster = attempt { connection.subagents(open) } ?: return false
+        val open = chat() ?: return false
+        val roster = attempt { connection.subagents(open) } ?: return open == agent.sessionId
         if (chat() != open) return false
         _agents.update { it.adopting(roster) }
         return roster.none { it.id == agent.id }
@@ -107,8 +111,10 @@ class Subagents(
 
     private fun finished(agent: Subagent): Card {
         end(agent, SubagentStatus.Completed)
-        return Card(note = tr("This agent has already finished."), failed = true)
+        return alreadyFinished()
     }
+
+    private fun alreadyFinished() = Card(note = tr("This agent has already finished."), failed = true)
 
     private fun end(agent: Subagent, status: SubagentStatus) =
         _agents.update { all -> all.map { if (it.id == agent.id && it.status.active) it.ended(status, now()) else it } }

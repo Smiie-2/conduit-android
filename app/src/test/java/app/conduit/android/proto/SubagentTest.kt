@@ -102,7 +102,6 @@ class SubagentTest {
         val adopted = listOf(known).adopting(roster)
         assertEquals(listOf("a1" to "s2", "a2" to "s2"), adopted.map { it.id to it.sessionId })
         assertEquals("Hermes' own start outranks the event's", 100_000L, adopted[0].startedAt)
-        assertEquals("an old runtime's answer moves nothing", "s1", listOf(known).adopting(roster, moving = false)[0].sessionId)
     }
 
     @Test
@@ -116,14 +115,14 @@ class SubagentTest {
     fun `a running card leaves thirty seconds after its last news once unlisted`() {
         val running = Subagent("a1", sessionId = "s1", updatedAt = 1_000, startedAt = 500)
         fun end(card: Subagent, listed: Set<String> = emptySet(), cutoff: Long = 2_000) =
-            listOf(card).reconciled("s1", listed, cutoff).single()
+            listOf(card).reconciled(listed, cutoff).single()
 
         val ended = end(running)
         assertEquals(Completed, ended.status)
         assertNull("how long it ran isn't known", ended.elapsed(9_000))
         assertEquals("recent news", running, end(running, cutoff = 900))
         assertEquals("still listed", running, end(running, listed = setOf("a1")))
-        for (kept in listOf(running.copy(status = Queued), running.copy(hasGatewayId = false), running.copy(sessionId = "other"))) {
+        for (kept in listOf(running.copy(status = Queued), running.copy(hasGatewayId = false))) {
             assertEquals(kept, end(kept))
         }
     }
