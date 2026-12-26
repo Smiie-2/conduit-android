@@ -268,8 +268,9 @@ class Connection(
 
     /** Restart Gateway and Update Hermes on the dashboard signed in to. */
     val hostMaintenance = HostMaintenance(scope, ::hostRequest) {
-        // The chat socket goes through the dashboard, so it normally stays up.
-        if (state.value != SocketState.Open) savedCredentials()?.let(::resumeSaved)
+        // The chat socket goes through the dashboard, so it normally stays up. A sign-in
+        // under way is left alone: reconnecting would cancel it.
+        if (!connectingInSignIn.get() && state.value != SocketState.Open) ensureConnecting()
     }
 
     /**
@@ -279,12 +280,20 @@ class Connection(
     private fun hostRequest(): HostRequest? {
         val dashboard = normalizeDashboardScope(savedCredentials()?.baseUrl).ifEmpty { return null }
         return HostRequest { method, path, query, timeoutMs ->
-            val client = restClientFor(dashboard) ?: throw CancellationException("dashboard changed")
+            // Reset here too, for a change that got past the sign-in's own reset:
+            // the state would otherwise stay in progress.
+            val client = restClientFor(dashboard) ?: run {
+                hostMaintenance.reset()
+                throw CancellationException()
+            }
             try {
                 client.json(method, path, query, callTimeoutMs = timeoutMs, sendOnce = method == "POST")
             } catch (e: DashboardHttpException) {
                 // A restarted loopback dashboard has a new session token: the next request reads it again.
-                if (e.status == 401 && credentials?.mode == null) rest = null
+                if (e.status == 401 && credentials?.mode == null) {
+                    rest = null
+                    configApi = null
+                }
                 throw e
             }
         }

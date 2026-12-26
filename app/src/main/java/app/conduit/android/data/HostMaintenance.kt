@@ -130,7 +130,7 @@ sealed interface HermesUpdateState {
     data class Updating(val step: HermesUpdateStep, val detail: String?) : HermesUpdateState
 
     /** [version] is null when the check after the update couldn't say. */
-    data class Updated(val version: String?) : HermesUpdateState
+    data class Updated(val version: String?, val detail: String? = null) : HermesUpdateState
     data class Failed(val detail: String?) : HermesUpdateState
     data class CheckFailed(val detail: String?) : HermesUpdateState
 
@@ -234,9 +234,11 @@ suspend fun runGatewayRestart(
         }
         if (gateway?.running == false) sawDown = true
         val newProcess = before?.pid != null && gateway?.pid != null && before.pid != gateway.pid
-        if (gateway?.serving == true &&
-            (childFinishedAt != null || sawDown || newProcess || elapsed >= RUNNING_CHILD_GRACE_MS)
-        ) {
+        // Unlike iOS, a clean exit alone isn't enough while the same process serves: it may
+        // only have handed the restart off.
+        val oldProcess = before?.pid != null && before.pid == gateway?.pid
+        val finished = childFinishedAt != null && !oldProcess
+        if (gateway?.serving == true && (finished || sawDown || newProcess || elapsed >= RUNNING_CHILD_GRACE_MS)) {
             return GatewayRestartState.Restarted(gateway.sharedProfiles)
         }
         if (elapsed >= RESTART_WATCH_MS || childFinishedAt?.let { elapsed - it >= COME_BACK_WINDOW_MS } == true) {
@@ -277,14 +279,18 @@ suspend fun runHermesUpdate(
     } catch (e: Exception) {
         return if (unsupported(e)) HermesUpdateState.Unsupported else HermesUpdateState.Failed(dashboardErrorMessage(e))
     }
-    if (answer.bool("ok") == false) {
-        return HermesUpdateState.Manual(
+    when (answer.bool("ok")) {
+        true -> {}
+        false -> return HermesUpdateState.Manual(
             answer.text("message") ?: tr("Hermes can't update itself here."),
             answer.text("update_command"),
         )
+        // An answer that couldn't be read is empty: nothing says an update started.
+        null -> return HermesUpdateState.Failed(null)
     }
     val actionId = answer.text("action_id")
-    var deadline = now() + UPDATE_LIMIT_MS
+    val started = now()
+    var deadline = started + UPDATE_LIMIT_MS
     var restarting = false
     var latestLine: String? = null
     progress(HermesUpdateState.Updating(HermesUpdateStep.Updating, null))
@@ -295,9 +301,9 @@ suspend fun runHermesUpdate(
         val running = status?.bool("running") == true
         if (status != null && !running) {
             // Only this action's receipt: an older update's must not settle this one.
-            val outcome = (status["receipt"] as? JsonObject)
+            val receipt = (status["receipt"] as? JsonObject)
                 ?.takeIf { actionId != null && it.text("action_id") == actionId }
-                ?.text("outcome")
+            val outcome = receipt?.text("outcome")
             val exitCode = status.int("exit_code")
             val succeeded = when {
                 actionId != null && "=== hermes-update completed $actionId ===" in status.lines() -> true
@@ -308,7 +314,9 @@ suspend fun runHermesUpdate(
             if (succeeded == false) return HermesUpdateState.Failed(latestLine)
             if (succeeded == true) {
                 val check = checkHermesUpdate(request, force = true) as? HermesUpdateState.Checked
-                return HermesUpdateState.Updated(check?.check?.currentVersion?.ifEmpty { null })
+                // A partial update leaves the user something to do; Hermes says what.
+                val owed = (receipt?.get("user_action") as? JsonObject)?.text("reason")
+                return HermesUpdateState.Updated(check?.check?.currentVersion?.ifEmpty { null }, owed)
             }
         }
         // No answer, or a restarted dashboard that has forgotten the action: it gets time to come back.
@@ -316,7 +324,8 @@ suspend fun runHermesUpdate(
             restarting = false
         } else if (!restarting) {
             restarting = true
-            deadline = maxOf(deadline, now() + UPDATE_COME_BACK_MS)
+            // Capped, so a hung update with a poll dropped now and then is not watched for ever.
+            deadline = maxOf(deadline, minOf(now() + UPDATE_COME_BACK_MS, started + UPDATE_LIMIT_MS + UPDATE_COME_BACK_MS))
         }
         if (now() >= deadline) return HermesUpdateState.NotBackYet
         val step = if (restarting) HermesUpdateStep.Restarting else HermesUpdateStep.Updating
@@ -337,8 +346,12 @@ class HostMaintenance(
 ) {
     private val restarts = MutableStateFlow<GatewayRestartState>(GatewayRestartState.Idle)
     private val updates = MutableStateFlow<HermesUpdateState>(HermesUpdateState.Idle)
+    private val checks = MutableStateFlow<HermesUpdateCheck?>(null)
     val restart: StateFlow<GatewayRestartState> = restarts
     val update: StateFlow<HermesUpdateState> = updates
+
+    /** The last check's answer, which outlives the page and stays shown while an update runs. */
+    val lastCheck: StateFlow<HermesUpdateCheck?> = checks
     private var restartJob: Job? = null
     private var updateJob: Job? = null
 
@@ -347,44 +360,61 @@ class HostMaintenance(
     @Synchronized
     fun restartGateway() {
         if (restarts.value.inProgress || updates.value is HermesUpdateState.Updating) return
-        val request = bind() ?: return
-        restarts.value = GatewayRestartState.Requesting
-        restartJob = scope.launch {
-            val job = coroutineContext
-            fun show(state: GatewayRestartState) = synchronized(this@HostMaintenance) {
-                job.ensureActive()
-                restarts.value = state
-            }
-            val outcome = runGatewayRestart(request, ::now, { delay(it) }, ::show)
-            show(outcome)
-            if (outcome is GatewayRestartState.Restarted) onBack()
+        restartJob = follow(
+            GatewayRestartState.Requesting,
+            { restarts.value = it },
+            { it is GatewayRestartState.Restarted },
+        ) { request, show -> runGatewayRestart(request, ::now, { delay(it) }, show) } ?: return
+    }
+
+    @Synchronized
+    fun checkUpdate(force: Boolean) = followUpdate(HermesUpdateState.Checking) { request, _ -> checkHermesUpdate(request, force) }
+
+    /** Opening the page checks again, which Hermes answers from its cache; an update's outcome stays. */
+    @Synchronized
+    fun checkOnOpen() {
+        val state = updates.value
+        if (state is HermesUpdateState.Idle || state is HermesUpdateState.Checked || state is HermesUpdateState.CheckFailed) {
+            checkUpdate(force = false)
         }
     }
 
     @Synchronized
-    fun checkUpdate(force: Boolean) = follow(HermesUpdateState.Checking) { request, _ -> checkHermesUpdate(request, force) }
-
-    @Synchronized
-    fun updateHermes() = follow(HermesUpdateState.Updating(HermesUpdateStep.Starting, null)) { request, show ->
+    fun updateHermes() = followUpdate(HermesUpdateState.Updating(HermesUpdateStep.Starting, null)) { request, show ->
         runHermesUpdate(request, ::now, { delay(it) }, show)
     }
 
-    private fun follow(
+    private fun followUpdate(
         first: HermesUpdateState,
         run: suspend (HostRequest, (HermesUpdateState) -> Unit) -> HermesUpdateState,
     ) {
         if (updates.value.inProgress || restarts.value.inProgress) return
-        val request = bind() ?: return
-        updates.value = first
-        updateJob = scope.launch {
+        updateJob = follow(first, ::showUpdate, { it is HermesUpdateState.Updated }, run) ?: return
+    }
+
+    private fun showUpdate(state: HermesUpdateState) {
+        if (state is HermesUpdateState.Checked) checks.value = state.check
+        if (state is HermesUpdateState.Updated) checks.value = state.version?.let { checks.value?.copy(currentVersion = it) }
+        updates.value = state
+    }
+
+    private fun <T> follow(
+        first: T,
+        set: (T) -> Unit,
+        back: (T) -> Boolean,
+        run: suspend (HostRequest, (T) -> Unit) -> T,
+    ): Job? {
+        val request = bind() ?: return null
+        set(first)
+        return scope.launch {
             val job = coroutineContext
-            fun show(state: HermesUpdateState) = synchronized(this@HostMaintenance) {
+            fun show(state: T) = synchronized(this@HostMaintenance) {
                 job.ensureActive()
-                updates.value = state
+                set(state)
             }
             val outcome = run(request, ::show)
             show(outcome)
-            if (outcome is HermesUpdateState.Updated) onBack()
+            if (back(outcome)) onBack()
         }
     }
 
@@ -400,5 +430,6 @@ class HostMaintenance(
         updateJob?.cancel()
         restarts.value = GatewayRestartState.Idle
         updates.value = HermesUpdateState.Idle
+        checks.value = null
     }
 }

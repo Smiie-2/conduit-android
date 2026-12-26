@@ -37,7 +37,6 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Use primary constructor with BotWorkKind
 
 ### `data/Connection.kt`
-- dashboard changed
 - session changed during sign-in
 - Couldn't clear previous account's queued messages before switching accounts.
 - connection changed

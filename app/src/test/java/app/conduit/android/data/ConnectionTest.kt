@@ -211,11 +211,19 @@ class ConnectionTest {
      */
     private inner class HostDashboard(private val guarded: Boolean = false) {
         @Volatile var token = "first"
+        @Volatile var completed = false
+        @Volatile var upgradeDelayMs = 0L
+        @Volatile var socket: FakeServer? = null
+        val upgrades = java.util.concurrent.atomic.AtomicInteger()
         val requests = CopyOnWriteArrayList<String>()
 
         private fun answer(request: RecordedRequest): MockResponse {
             val path = request.path.orEmpty()
-            if (path.startsWith("/api/ws")) return MockResponse().withWebSocketUpgrade(FakeServer(respond = autoRespond()))
+            if (path.startsWith("/api/ws")) {
+                val listener = FakeServer(respond = autoRespond()).also { socket = it }
+                upgrades.incrementAndGet()
+                return MockResponse().withWebSocketUpgrade(listener).setHeadersDelay(upgradeDelayMs, TimeUnit.MILLISECONDS)
+            }
             if (path == "/") return MockResponse().setBody("""<script>window.__HERMES_SESSION_TOKEN__="$token";</script>""")
             requests += path
             if (guarded && request.getHeader("X-Hermes-Session-Token") != token) return MockResponse().setResponseCode(401)
@@ -223,7 +231,12 @@ class ConnectionTest {
                 when {
                     path.startsWith("/api/hermes/update/check") -> """{"current_version":"2.0","update_available":false}"""
                     path == "/api/hermes/update" -> """{"ok":true,"name":"hermes-update","action_id":"A"}"""
-                    path.startsWith("/api/actions/hermes-update") -> """{"running":true,"lines":[]}"""
+                    path.startsWith("/api/actions/hermes-update") ->
+                        if (completed) """{"running":false,"lines":["=== hermes-update completed A ==="]}"""
+                        else """{"running":true,"lines":[]}"""
+                    path == "/auth/native/refresh" ->
+                        """{"access_token":"new","refresh_token":"next","expires_at":4100000000,"provider":"self-hosted"}"""
+                    path == "/api/auth/ws-ticket" -> """{"ticket":"T"}"""
                     else -> """{"ok":true,"features":[]}"""
                 },
             )
@@ -244,9 +257,12 @@ class ConnectionTest {
         withTimeout(10_000) { conn.hostMaintenance.update.first(test) }
     }
 
-    private suspend fun signedInUpdating(dashboard: HostDashboard, creds: Credentials = tokenCreds()): Connection {
+    private suspend fun signedInUpdating(
+        dashboard: HostDashboard,
+        creds: Credentials = tokenCreds(),
+        conn: Connection = connection(),
+    ): Connection {
         dashboard.serve(server)
-        val conn = connection()
         conn.signIn(creds)
         conn.hostMaintenance.updateHermes()
         awaitUpdate(conn) { it == updating }
@@ -316,11 +332,69 @@ class ConnectionTest {
         val dashboard = HostDashboard(guarded = true)
         val conn = signedInUpdating(dashboard, Credentials(baseUrl(), mode = null, profile = "default"))
 
+        conn.profileSettings(listOf("model"))
+
         // The dashboard restarts on the new version with a new session token.
         dashboard.token = "second"
 
         awaitUpdate(conn) { (it as? HermesUpdateState.Updating)?.step == HermesUpdateStep.Restarting }
         awaitUpdate(conn) { it == updating }
+        // Profile settings, opened before the restart, read the new token too.
+        conn.profileSettings(listOf("model"))
+        Unit
+    }
+
+    @Test
+    fun `a success reconnects a chat socket that is waiting out its backoff`() = runBlocking {
+        val dashboard = HostDashboard()
+        val conn = signedInUpdating(dashboard, conn = connection(delays = { 600_000 }))
+        dashboard.socket!!.closeServerSocket()
+        withTimeout(10_000) { conn.state.first { it != SocketState.Open } }
+
+        dashboard.completed = true
+
+        withTimeout(10_000) { while (dashboard.upgrades.get() < 2) delay(50) }
+    }
+
+    @Test
+    fun `an update that finishes during a sign-in elsewhere leaves it alone`() = runBlocking {
+        val first = HostDashboard()
+        val conn = signedInUpdating(first)
+        val other = MockWebServer()
+        HostDashboard().also { it.upgradeDelayMs = 4_000; it.serve(other) }
+        other.start()
+        try {
+            val url = other.url("/").toString().trimEnd('/')
+            val signIn = async { runCatching { conn.signIn(Credentials(url, AuthMode.Token("abc"), "default")) } }
+            delay(200)
+            first.completed = true
+
+            assertNull(signIn.await().exceptionOrNull())
+            assertEquals(url, conn.savedCredentials()?.baseUrl)
+        } finally {
+            conn.signOut()
+            fakeServers.forEach { it.closeServerSocketIfOpen() }
+            runCatching { other.shutdown() }
+        }
+    }
+
+    /** A grant refreshed while signing in is saved before the sign-in commits, so the commit sees no change. */
+    @Test
+    fun `an update is dropped, not left spinning, after a sign-in that rotated its grant`() = runBlocking {
+        val conn = signedInUpdating(HostDashboard())
+        val other = MockWebServer()
+        HostDashboard().serve(other)
+        other.start()
+        try {
+            val url = other.url("/").toString().trimEnd('/')
+            conn.signIn(Credentials(url, AuthMode.Bearer("old", "refresh", 1L, "self-hosted", "user"), "default"))
+
+            awaitUpdate(conn) { it == HermesUpdateState.Idle }
+        } finally {
+            conn.signOut()
+            fakeServers.forEach { it.closeServerSocketIfOpen() }
+            runCatching { other.shutdown() }
+        }
     }
 
     // --- sign in ---

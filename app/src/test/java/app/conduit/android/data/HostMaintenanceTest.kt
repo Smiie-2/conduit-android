@@ -89,6 +89,13 @@ class HostMaintenanceTest {
         assertEquals(GatewayRestartState.Restarted(emptyList()), restart(action = { action(false, 0) }).outcome)
     }
 
+    /** Stricter than iOS: the restart command exits as soon as it has handed the restart off. */
+    @Test
+    fun `a clean exit alone is no restart while the same process still serves`() {
+        assertEquals(30, restart(action = { action(false, 0) }).seconds)
+        assertEquals(3, restart(action = { action(false, 0) }, gateway = { status(pid = if (it < 1) 1 else 2) }).seconds)
+    }
+
     @Test
     fun `a draining gateway is never back and the watch ends unknown after 600 s`() {
         val run = restart(gateway = { status(state = "draining", pid = 2) })
@@ -249,6 +256,34 @@ class HostMaintenanceTest {
         val gone = update { throw DashboardHttpException(0, "") }
         assertEquals(HermesUpdateState.NotBackYet, gone.outcome)
         assertEquals(360, gone.seconds)
+    }
+
+    @Test
+    fun `a partial update says what the user still has to do`() {
+        val run = update {
+            """{"running":false,"exit_code":1,"lines":[],"receipt":{"outcome":"partial","action_id":"A",
+               "user_action":{"step":"stash","reason":"Your changes are stashed."}}}"""
+        }
+        assertEquals(HermesUpdateState.Updated("2.0", "Your changes are stashed."), run.outcome)
+    }
+
+    @Test
+    fun `an unreadable answer to Update Hermes is not followed`() {
+        assertEquals(HermesUpdateState.Failed(null), update(post = "{}") { action(running = true) }.outcome)
+    }
+
+    @Test
+    fun `dropped polls can't stretch the watch past 600 s`() {
+        // Gives up on its own at poll 1000, so a watch with no end fails here instead of hanging.
+        val run = update {
+            when {
+                it >= 1_000 -> action(false, 0)
+                it % 100 == 99 -> throw DashboardHttpException(0, "")
+                else -> action(running = true)
+            }
+        }
+        assertEquals(HermesUpdateState.NotBackYet, run.outcome)
+        assertEquals(600, run.seconds)
     }
 
     @Test
