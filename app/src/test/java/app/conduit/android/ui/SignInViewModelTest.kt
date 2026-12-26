@@ -1635,6 +1635,85 @@ class SignInViewModelTest {
         portal.server.shutdown()
     }
 
+    /** The form as a saved sign-in of another dashboard, behind Cloudflare Access, fills it. */
+    private fun vmFilledForAnotherDashboard(cloud: HermesCloud, conn: FakeConnection, auth: FakeAuthSource) =
+        SignInViewModel(
+            conn, auth,
+            InMemoryCredentialStore().apply {
+                save(
+                    Credentials(
+                        "https://a.example.com", AuthMode.Password("alice", "a-password"),
+                        cfClientId = "a-id", cfClientSecret = "a-secret",
+                    ),
+                )
+            },
+            cloud = cloud,
+        )
+
+    private fun assertNothingOfTheOtherDashboard(vm: SignInViewModel, conn: FakeConnection, auth: FakeAuthSource) {
+        assertNull("sent with the probe", auth.discoveryAccessToken)
+        assertNull("sent with the sign-in", CloudflareAccessHolder.current)
+        val saved = conn.lastCredentials!!
+        assertEquals("", saved.cfClientId)
+        assertEquals("", saved.cfClientSecret)
+        assertEquals("", vm.state.value.cfClientId)
+        assertEquals("", vm.state.value.cfClientSecret)
+    }
+
+    private fun browserAuth() = FakeAuthSource(authRequired = true, decision = DashboardSignInDecision.Browser(null))
+
+    @Test
+    fun `a picked agent gets nothing of the dashboard the form was filled with`() = runTest {
+        val portal = FakePortal()
+        val conn = FakeConnection()
+        val auth = browserAuth()
+        val vm = vmFilledForAnotherDashboard(signedInCloud(portal), conn, auth)
+
+        vm.pickCloudAgent(agentUrl)
+        until { vm.state.value.signedIn }
+
+        assertNothingOfTheOtherDashboard(vm, conn, auth)
+        assertEquals("", vm.state.value.username)
+        assertEquals("", vm.state.value.password)
+        portal.server.shutdown()
+    }
+
+    @Test
+    fun `nor does an agent's address typed over that form`() = runTest {
+        val portal = FakePortal()
+        val conn = FakeConnection()
+        val auth = browserAuth()
+        val vm = vmFilledForAnotherDashboard(signedInCloud(portal), conn, auth)
+
+        vm.onUrlChange(agentUrl)
+        vm.checkUrl()
+        until { vm.state.value.signedIn }
+
+        assertNothingOfTheOtherDashboard(vm, conn, auth)
+        portal.server.shutdown()
+    }
+
+    @Test
+    fun `a failed pick and then a second agent carry nothing over`() = runTest {
+        val portal = FakePortal()
+        portal.agents = """[{"id":"agent-1","dashboardUrl":"$agentUrl"},
+            {"id":"agent-2","dashboardUrl":"https://second.agents.test"}]"""
+        val conn = FakeConnection()
+        val auth = browserAuth()
+        val vm = vmFilledForAnotherDashboard(signedInCloud(portal), conn, auth)
+        portal.tokenAnswers += FakePortal.json("""{"error":"invalid_target"}""", 400)
+
+        vm.pickCloudAgent(agentUrl)
+        until { vm.state.value.error != null }
+        assertNull(conn.lastCredentials)
+        vm.pickCloudAgent("https://second.agents.test")
+        until { vm.state.value.signedIn }
+
+        assertEquals("agent-2", (conn.lastCredentials?.mode as AuthMode.Bearer).cloudAgent)
+        assertNothingOfTheOtherDashboard(vm, conn, auth)
+        portal.server.shutdown()
+    }
+
     @Test
     fun `a refused grant says why and signs nothing in`() = runTest {
         val portal = FakePortal()

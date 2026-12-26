@@ -226,11 +226,9 @@ fun SignInScreen(
         }
         HermesCloudSheet(
             model = viewModel.hermesCloud,
-            // The picked address goes on as a typed one does.
             onPick = { url ->
                 close()
-                viewModel.onUrlChange(url)
-                viewModel.checkUrl()
+                viewModel.pickCloudAgent(url)
             },
             onDismiss = close,
         )

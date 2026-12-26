@@ -312,10 +312,11 @@ class SignInViewModel(
         doConnectConfirmed(s)
     }
 
-    private fun doConnectConfirmed(s: SignInUiState) {
-        val baseUrl = normalizeOrNull(s.url) ?: run {
+    private fun doConnectConfirmed(form: SignInUiState) {
+        val baseUrl = normalizeOrNull(form.url) ?: run {
             _state.update { it.copy(error = tr("Enter a valid dashboard URL.")) }; return
         }
+        val s = withoutAccessForCloudAgent(baseUrl)
         _state.update { it.copy(url = baseUrl, busy = true, error = null, legacyBrowserUrl = null) }
         viewModelScope.launch {
             try {
@@ -344,7 +345,7 @@ class SignInViewModel(
                                 }
                             }
                         }
-                        is DashboardSignInDecision.Browser -> if (!connectWithCloudIfListed(baseUrl, s)) _state.update {
+                        is DashboardSignInDecision.Browser -> if (!connectWithCloudIfListed(baseUrl)) _state.update {
                             it.copy(
                                 step = SignInStep.Browser, busy = false,
                                 browserProvider = decision.provider, browserLegacy = false,
@@ -380,6 +381,28 @@ class SignInViewModel(
         }
     }
 
+    /**
+     * An agent picked in the Hermes Cloud sheet. Unless the form was already
+     * that dashboard's own, what it holds is another's and stays behind.
+     */
+    fun pickCloudAgent(url: String) {
+        val own = normalizeOrNull(_state.value.url) == url && credentialStore?.rememberedDashboard()?.baseUrl == url
+        if (!own) {
+            _state.update { it.copy(username = "", password = "", token = "", cfClientId = "", cfClientSecret = "") }
+        }
+        onUrlChange(url)
+        checkUrl()
+    }
+
+    /**
+     * A Cloud agent is never behind this person's Cloudflare Access, so for a
+     * listed address the form's service token is another dashboard's.
+     */
+    private fun withoutAccessForCloudAgent(baseUrl: String): SignInUiState {
+        if (cloud.hasListed(baseUrl)) _state.update { it.copy(cfClientId = "", cfClientSecret = "") }
+        return _state.value
+    }
+
     /** Clear the connect-link confirmation (e.g. after consuming). */
     fun clearConnectConfirmation() = _state.update { it.copy(confirmHost = null) }
 
@@ -400,12 +423,13 @@ class SignInViewModel(
         doCheckUrl(s)
     }
 
-    private fun doCheckUrl(s: SignInUiState) {
-        val baseUrl = normalizeOrNull(s.url)
+    private fun doCheckUrl(form: SignInUiState) {
+        val baseUrl = normalizeOrNull(form.url)
         if (baseUrl == null) {
-            _state.update { it.copy(error = tr("Enter a valid dashboard URL."), insecureWarning = insecureWarning(s.url)) }
+            _state.update { it.copy(error = tr("Enter a valid dashboard URL."), insecureWarning = insecureWarning(form.url)) }
             return
         }
+        val s = withoutAccessForCloudAgent(baseUrl)
         _state.update {
             it.copy(
                 url = baseUrl, insecureWarning = insecureWarning(baseUrl), busy = true, error = null,
@@ -438,7 +462,7 @@ class SignInViewModel(
                                 browserLegacy = false, browserEdge = false, edgeBrowserUrl = null,
                             )
                         }
-                        is DashboardSignInDecision.Browser -> if (!connectWithCloudIfListed(baseUrl, s)) _state.update {
+                        is DashboardSignInDecision.Browser -> if (!connectWithCloudIfListed(baseUrl)) _state.update {
                             it.copy(
                                 step = SignInStep.Browser, busy = false,
                                 browserProvider = decision.provider, browserLegacy = false,
@@ -548,11 +572,12 @@ class SignInViewModel(
         doSignInWithBrowser(s)
     }
 
-    private fun doSignInWithBrowser(s: SignInUiState) {
-        if (s.busy || _state.value.busy) return
-        val baseUrl = normalizeOrNull(s.url) ?: run {
+    private fun doSignInWithBrowser(form: SignInUiState) {
+        if (form.busy || _state.value.busy) return
+        val baseUrl = normalizeOrNull(form.url) ?: run {
             _state.update { it.copy(error = tr("Enter a valid dashboard URL.")) }; return
         }
+        val s = withoutAccessForCloudAgent(baseUrl)
         abortBrowserSignIn(error = null)
         _state.update {
             it.copy(url = baseUrl, busy = true, error = null, browserEdge = false, edgeBrowserUrl = null)
@@ -563,7 +588,7 @@ class SignInViewModel(
                 // This attempt's own, so leaving during a Hermes Cloud grant ends it quietly.
                 browserCancelled = false
                 browserCallbackReceived = false
-                if (connectWithCloudIfListed(baseUrl, s)) return@launch
+                if (connectWithCloudIfListed(baseUrl)) return@launch
                 if (s.browserOffer) {
                     if (!authSource.supportsNativeOAuth(baseUrl)) {
                         startLegacyBrowserSignIn(baseUrl, s)
@@ -578,9 +603,7 @@ class SignInViewModel(
                 val state = NativeOAuthFlow.randomState()
                 val server = LoopbackCallbackServer(expectedState = state)
                 browserServer = server
-                browserCallbackReceived = false
                 browserLaunched = false
-                browserCancelled = false
                 val port = server.start()
                 val authorizeUrl = NativeOAuthFlow.authorizeUrl(
                     baseUrl = baseUrl,
@@ -667,11 +690,13 @@ class SignInViewModel(
      * agent, with no browser (iOS `NativeOAuthSignInSheet`). False leaves the
      * dashboard's own sign-in.
      */
-    private suspend fun connectWithCloudIfListed(baseUrl: String, s: SignInUiState): Boolean {
+    private suspend fun connectWithCloudIfListed(baseUrl: String): Boolean {
         val agent = cloud.agentListed(baseUrl) ?: return false
         _state.update { it.copy(busy = true, error = null, cloudSigningIn = true) }
         try {
-            connect(baseUrl, cloud.agentGrant(agent, baseUrl), s.cfClientId, s.cfClientSecret)
+            // No Access token: an agent listed only just now still has the form's.
+            _state.update { it.copy(cfClientId = "", cfClientSecret = "") }
+            connect(baseUrl, cloud.agentGrant(agent, baseUrl), "", "")
         } catch (e: HermesCloudError) {
             restoreCloudflareAccess()
             _state.update { it.copy(busy = false, error = e.message.takeUnless { e == HermesCloudError.Cancelled }) }
