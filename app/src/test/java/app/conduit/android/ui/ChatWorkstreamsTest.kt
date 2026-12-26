@@ -566,6 +566,35 @@ class ChatWorkstreamsTest {
 
     // --- BotWorkBesideLogic ---
 
+    private fun besideAfter(vararg events: StreamEvent) = events.fold(app.conduit.android.data.ChatState.EMPTY) { state, event ->
+        BotWorkBesideLogic.apply(state, ids, event)
+    }
+
+    private val sideAnswer = StreamEvent.SideAgentComplete(live, btw = true, taskId = "t1", text = "because")
+
+    @Test
+    fun `a side answer in the beside pane leaves the reply above it live`() {
+        val state = besideAfter(
+            StreamEvent.MessageStart(live),
+            StreamEvent.MessageDelta(live, "Work"),
+            sideAnswer,
+            StreamEvent.MessageDelta(live, "ing"),
+        )
+        assertEquals(listOf("Working", "[btw]\nbecause"), state.messages.map { it.text })
+        assertEquals(state.messages.first().id, BotWorkBesideLogic.streamingId(state))
+        assertFalse(BotWorkBesideLogic.showsWorkingTail(state))
+    }
+
+    @Test
+    fun `a wordless completion under a side answer leaves no empty bubble in the beside pane`() {
+        val state = besideAfter(
+            StreamEvent.MessageStart(live),
+            sideAnswer,
+            StreamEvent.MessageComplete(live, null, null),
+        )
+        assertEquals(listOf("[btw]\nbecause"), state.messages.map { it.text })
+    }
+
     @Test
     fun `BotWorkBesideLogic gates wide same-profile connected chats and tracks live waiting banner`() {
         assertTrue(BotWorkBesideLogic.canOpenBeside("s1", "furina", "furina", isWide = true, isConnected = true))

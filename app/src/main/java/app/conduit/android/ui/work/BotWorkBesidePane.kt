@@ -136,6 +136,32 @@ object BotWorkBesideLogic {
     fun newestRows(messages: List<ChatMessage>): List<ChatMessage> =
         if (messages.size <= ROW_LIMIT) messages else messages.takeLast(ROW_LIMIT)
 
+    /** [state] after a live [event], without the empty reply a wordless completion leaves. */
+    fun apply(state: ChatState, ids: ChatIds, event: StreamEvent): ChatState {
+        val next = ChatReducer.reduce(state, ids, event)
+        if (event !is StreamEvent.MessageComplete) return next
+        val tail = ChatReducer.turnTail(next.messages)
+        return if (tail != null &&
+            tail.role == Role.Assistant &&
+            tail.text.isEmpty() &&
+            tail.tools.isEmpty() &&
+            tail.reasoning.isNullOrBlank() &&
+            tail.clarify == null
+        ) {
+            next.copy(messages = next.messages - tail)
+        } else {
+            next
+        }
+    }
+
+    /** The row still being written, if any. */
+    fun streamingId(state: ChatState): String? =
+        if (state.streaming) ChatReducer.turnTail(state.messages)?.id else null
+
+    /** Whether the working line shows below the rows. */
+    fun showsWorkingTail(state: ChatState): Boolean =
+        state.busy && (ChatReducer.turnTail(state.messages)?.role != Role.Assistant || streamingId(state) == null)
+
     /** Strips bare or trailing silence markers from assistant rows returned by resume. */
     internal fun sanitizeResumedMessages(messages: List<ChatMessage>): List<ChatMessage> =
         messages.mapNotNull { message ->
@@ -276,21 +302,7 @@ fun BotWorkBesidePane(
                 val filtered = silenceFilter.filter(event)
                 if (filtered.isEmpty()) return@collect
                 var next = chatState
-                for (released in filtered) {
-                    next = ChatReducer.reduce(next, ids, released)
-                    if (released is StreamEvent.MessageComplete) {
-                        val tail = next.messages.lastOrNull()
-                        if (tail != null &&
-                            tail.role == Role.Assistant &&
-                            tail.text.isEmpty() &&
-                            tail.tools.isEmpty() &&
-                            tail.reasoning.isNullOrBlank() &&
-                            tail.clarify == null
-                        ) {
-                            next = next.copy(messages = next.messages.dropLast(1))
-                        }
-                    }
-                }
+                for (released in filtered) next = BotWorkBesideLogic.apply(next, ids, released)
                 chatState = next
             }
         }
@@ -324,11 +336,12 @@ fun BotWorkBesidePane(
             ChatCronReports.visibleMessages(chatState.messages, deviceSettings.cronReports),
         )
     }
-    val streamingId = if (chatState.streaming) chatState.messages.lastOrNull()?.id else null
-    val showWorkingTail = chatState.busy && (chatState.messages.lastOrNull()?.role != Role.Assistant || streamingId == null)
+    val streamingId = BotWorkBesideLogic.streamingId(chatState)
+    val showWorkingTail = BotWorkBesideLogic.showsWorkingTail(chatState)
     val turnStartedAtMillis = remember(chatState.messages) { ChatReducer.turnStartMillis(chatState.messages) }
 
-    LaunchedEffect(visibleMessages.size, visibleMessages.lastOrNull()?.text?.length, showWorkingTail) {
+    // The reply may grow above a note, so its length counts, not only the last row's.
+    LaunchedEffect(visibleMessages.size, ChatReducer.turnTail(visibleMessages)?.text?.length, showWorkingTail) {
         val total = visibleMessages.size + if (showWorkingTail) 1 else 0
         if (total > 0) {
             val info = listState.layoutInfo
