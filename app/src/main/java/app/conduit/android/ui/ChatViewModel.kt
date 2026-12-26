@@ -721,8 +721,29 @@ class ChatViewModel(
         return true
     }
 
-    /** A request already on its way is waited for even if the chat is left, to know what became of the words. */
-    private suspend fun <T> toTheEnd(block: suspend () -> T): T = withContext(NonCancellable) { block() }
+    /**
+     * A request already on its way is waited for even if the chat is left, to know what became of
+     * the [sent] words. Without kept words, leaving cancels it.
+     */
+    private suspend fun <T> toTheEnd(sent: String?, block: suspend () -> T): T =
+        if (sent == null) block() else withContext(NonCancellable) { block() }
+
+    /**
+     * Where a send started. It can outlive its screen, but it is never held, continued or reported
+     * under a sign-in, dashboard or profile that came later.
+     */
+    private inner class Origin {
+        private val url = connection.savedCredentials()?.baseUrl
+        private val dashboardId = dashboardIdProvider()
+        private val profile = activeProfile
+
+        val holds: Boolean
+            get() = drafts?.live != false && connection.savedCredentials()?.baseUrl == url &&
+                dashboardIdProvider() == dashboardId && activeProfile == profile
+
+        /** Before each request: fails the send, which gives its words back. */
+        fun check() = check(holds) { tr("Gateway connection is unavailable.") }
+    }
 
     // Show reply speed (iOS `ReplySpeedReader` and `ReplySpeeds`): the speeds
     // read for this chat, while Settings > Chat > Show reply speed is on.
@@ -1598,13 +1619,14 @@ class ChatViewModel(
         if (words.isEmpty()) return
         // The notes a typed message carries for whom it tags and for mini apps.
         fun outbound() = withMiniAppGuidance(BotMentions.middlewareAnnotation(words, mentionRoster, cacheProfile) ?: words)
+        val origin = Origin()
         viewModelScope.launch {
             val opened = try {
                 openedChat.await()
             } catch (t: CancellationException) {
                 // The person left before the chat opened: the words wait in the outbox, as typed ones do.
                 if (cacheDashboard == null || connection.savedCredentials()?.baseUrl == cacheDashboard) {
-                    hold(outbound(), HeldSendMode.Send, draftText = words, clearComposer = false)
+                    hold(outbound(), HeldSendMode.Send, draftText = words, clearComposer = false, origin = origin)
                 }
                 throw t
             }
@@ -1632,7 +1654,7 @@ class ChatViewModel(
             val localId = _source.value.messages.last().id
             val submissionId = UUID.randomUUID().toString()
             try {
-                deliver(target, mode, outbound, submissionId = submissionId)
+                deliver(target, mode, outbound, submissionId = submissionId, origin = origin)
             } catch (t: Throwable) {
                 if (t is CancellationException && t !is TimeoutCancellationException) throw t
                 if (t is RpcSocketClosedException) {
@@ -1646,6 +1668,7 @@ class ChatViewModel(
                             draftText = notificationReplyDraft(words),
                             clearComposer = false,
                             submissionId = submissionId,
+                            origin = origin,
                         )
                     ) {
                         keepNotificationReply(words)
@@ -1707,6 +1730,7 @@ class ChatViewModel(
             hold(outbound, HeldSendMode.Steer, draftText = text, reference = reference, spoken = spoken)
             return
         }
+        val origin = Origin()
         val sent = submission(text, reference)
         _composer.value = ""
         _replyReference.value = null
@@ -1716,12 +1740,13 @@ class ChatViewModel(
             try {
                 flushPendingDetaches(target)
                 continueOpenConnection()
-                val outcome = toTheEnd { connection.redirect(target, outbound).also { if (it != RedirectOutcome.Rejected) accepted(sent) } }
+                origin.check()
+                val outcome = toTheEnd(sent) { connection.redirect(target, outbound).also { if (it != RedirectOutcome.Rejected) accepted(sent) } }
                 if (outcome == RedirectOutcome.Rejected) {
                     val submissionId = UUID.randomUUID().toString()
                     try {
-                        toTheEnd {
-                            submitTurn(target, outbound, submissionId = submissionId, spoken = spoken)
+                        toTheEnd(sent) {
+                            submitTurn(target, outbound, submissionId = submissionId, spoken = spoken, origin = origin)
                             accepted(sent)
                         }
                     } catch (t: Throwable) {
@@ -1735,6 +1760,7 @@ class ChatViewModel(
                                 submissionId = submissionId,
                                 spoken = spoken,
                                 sent = sent,
+                                origin = origin,
                             )
                             return@launch
                         }
@@ -1752,6 +1778,7 @@ class ChatViewModel(
                         reference = reference,
                         spoken = spoken,
                         sent = sent,
+                        origin = origin,
                     )
                     return@launch
                 }
@@ -1821,6 +1848,7 @@ class ChatViewModel(
             hold(outbound, HeldSendMode.Interrupt, draftText = text, reference = reference)
             return
         }
+        val origin = Origin()
         val sent = submission(text, reference)
         _composer.value = ""
         _replyReference.value = null
@@ -1829,11 +1857,12 @@ class ChatViewModel(
         viewModelScope.launch {
             try {
                 flushPendingDetaches(target)
+                origin.check()
                 connection.interrupt(target)
                 val submissionId = UUID.randomUUID().toString()
                 try {
-                    toTheEnd {
-                        submitTurn(target, outbound, submissionId = submissionId)
+                    toTheEnd(sent) {
+                        submitTurn(target, outbound, submissionId = submissionId, origin = origin)
                         accepted(sent)
                     }
                 } catch (t: Throwable) {
@@ -1846,6 +1875,7 @@ class ChatViewModel(
                             reference = reference,
                             submissionId = submissionId,
                             sent = sent,
+                            origin = origin,
                         )
                         return@launch
                     }
@@ -1854,7 +1884,7 @@ class ChatViewModel(
                 applyImmediate { ChatReducer.userSent(it, outbound) }
             } catch (t: Throwable) {
                 if (t is RpcSocketClosedException) {
-                    hold(outbound, HeldSendMode.Interrupt, possiblySent = !certainlyNotSent(t), draftText = text, reference = reference, sent = sent)
+                    hold(outbound, HeldSendMode.Interrupt, possiblySent = !certainlyNotSent(t), draftText = text, reference = reference, sent = sent, origin = origin)
                     return@launch
                 }
                 if (!isSocketDown(t)) {
@@ -1969,6 +1999,7 @@ class ChatViewModel(
             return
         }
         val wasBusy = _source.value.busy
+        val origin = Origin()
         val sent = if (restoreOnFailure) submission(draft, reference, attachments) else null
         applyImmediate {
             ChatReducer.userSent(it, outbound, attachments = allAttachments)
@@ -1988,6 +2019,7 @@ class ChatViewModel(
         val job = viewModelScope.launch {
             entered.set(true)
             var stagedImages: List<String> = emptyList()
+            var detachKeys: Set<DetachKey> = emptySet()
             var target = ids.live ?: ids.stored
             try {
                 if (target.isBlank()) {
@@ -2002,14 +2034,20 @@ class ChatViewModel(
                 // the main thread's (iOS does the same detached).
                 val staged = withContext(ioDispatcher) { stageUploads(target, allAttachments) }
                 stagedImages = staged.imagePaths
+                detachKeys = pendingDetachKeys(target)
                 continueOpenConnection()
-                toTheEnd {
-                    deliver(target, mode, AttachmentText.promptText(outbound, staged.fileReferences), staged.imagePaths, voiceTurn = voiceTurn, spoken = spoken)
+                toTheEnd(sent) {
+                    deliver(target, mode, AttachmentText.promptText(outbound, staged.fileReferences), staged.imagePaths, voiceTurn = voiceTurn, spoken = spoken, origin = origin)
                     accepted(sent)
                 }
                 report(true)
             } catch (t: Throwable) {
-                val failedDetaches = if (target.isNotBlank()) detachOrRemember(target, stagedImages) else emptyList()
+                val failedDetaches = when {
+                    target.isBlank() -> emptyList()
+                    origin.holds -> detachOrRemember(target, stagedImages)
+                    // Not this dashboard's to ask now: the pictures are taken back before its chat's next prompt.
+                    else -> emptyList<String>().also { stagedImages.forEach { path -> PendingImageDetaches.add(connection, detachKeys, path) } }
+                }
                 val baseError = when (t) {
                     is AttachmentTooLarge, is PendingDetachException -> t.message.orEmpty()
                     else -> trf("Attachment failed: %s", reason(t))
@@ -2185,6 +2223,7 @@ class ChatViewModel(
             hold(outbound, mode, draftText = draft, reference = reference, voiceTurn = voiceTurn, spoken = spoken)
             return
         }
+        val origin = Origin()
         val sent = submission(draft, reference)
         applyImmediate { ChatReducer.userSent(it, outbound) }   // append user message immediately
         val localId = _source.value.messages.last().id
@@ -2197,8 +2236,8 @@ class ChatViewModel(
             try {
                 flushPendingDetaches(target)   // a message this stops must not continue the card
                 continueOpenConnection()
-                toTheEnd {
-                    deliver(target, mode, outbound, submissionId = submissionId, voiceTurn = voiceTurn, spoken = spoken)
+                toTheEnd(sent) {
+                    deliver(target, mode, outbound, submissionId = submissionId, voiceTurn = voiceTurn, spoken = spoken, origin = origin)
                     accepted(sent)
                 }
             } catch (t: Throwable) {
@@ -2216,6 +2255,7 @@ class ChatViewModel(
                         voiceTurn = voiceTurn,
                         spoken = spoken,
                         sent = sent,
+                        origin = origin,
                     )
                     return@launch
                 }
@@ -2237,11 +2277,12 @@ class ChatViewModel(
     }
 
     /** One delivery of a message in [mode]: the RPC each composer action names. */
-    private suspend fun deliver(target: String, mode: HeldSendMode, text: String, images: List<String> = emptyList(), submissionId: String? = null, voiceTurn: Boolean = false, spoken: Boolean = voiceTurn) {
+    private suspend fun deliver(target: String, mode: HeldSendMode, text: String, images: List<String> = emptyList(), submissionId: String? = null, voiceTurn: Boolean = false, spoken: Boolean = voiceTurn, origin: Origin? = null) {
+        origin?.check()
         when (mode) {
             HeldSendMode.Send -> {
                 flushPendingDetaches(target)
-                submitTurn(target, text, images, submissionId, voiceTurn, spoken)
+                submitTurn(target, text, images, submissionId, voiceTurn, spoken, origin)
             }
             HeldSendMode.Queue -> {
                 flushPendingDetaches(target)
@@ -2250,20 +2291,23 @@ class ChatViewModel(
             HeldSendMode.Steer -> {
                 flushPendingDetaches(target)
                 if (connection.redirect(target, text) == RedirectOutcome.Rejected) {
-                    submitTurn(target, text, images, submissionId, voiceTurn, spoken)
+                    submitTurn(target, text, images, submissionId, voiceTurn, spoken, origin)
                 }
             }
             HeldSendMode.Interrupt -> {
                 flushPendingDetaches(target)
                 connection.interrupt(target)
-                submitTurn(target, text, images, submissionId, voiceTurn, spoken)
+                submitTurn(target, text, images, submissionId, voiceTurn, spoken, origin)
             }
         }
     }
 
-    private suspend fun submitTurn(target: String, text: String, images: List<String> = emptyList(), submissionId: String? = null, voiceTurn: Boolean = false, spoken: Boolean = voiceTurn) {
+    private suspend fun submitTurn(target: String, text: String, images: List<String> = emptyList(), submissionId: String? = null, voiceTurn: Boolean = false, spoken: Boolean = voiceTurn, origin: Origin? = null) {
+        origin?.check()
         onNotificationEvent(ChatNotificationEvent.TurnSubmitting(trackedSessionIds(target)))
         connection.send(target, text, images, submissionId, voiceTurn = voiceTurn, spoken = spoken)
+        // Accepted, but the phone has moved on: its notifications are no longer this chat's to start.
+        if (origin?.holds == false) return
         val linkId = ids.stored.trim().takeIf { it.isNotEmpty() } ?: target
         val chatTitle = _title.value?.trim()?.takeIf { it.isNotEmpty() } ?: tr("Chat")
         onNotificationEvent(
@@ -2329,6 +2373,8 @@ class ChatViewModel(
         spoken: Boolean = voiceTurn,
         /** The kept words of a send that already left the composer. */
         sent: String? = null,
+        /** For a send that failed later: it is held only where it started. */
+        origin: Origin? = null,
     ): Boolean {
         // Those cleared the composer when they left: whatever is there now is newer and stays.
         val clears = clearComposer && sent == null
@@ -2351,7 +2397,7 @@ class ChatViewModel(
             dashboardId = dashboardIdProvider(),
             priorMatchingUserCount = baselineMatchingUserCount(text, existingId),
         )
-        if (!HeldSends.add(heldKey, held)) {
+        if (origin?.holds == false || !HeldSends.add(heldKey, held)) {
             if (existingId != null) dropHeldRow(existingId)
             if (!returnSubmission(sent) && clears && draftText != null) {
                 _composer.value = draftText
@@ -2499,6 +2545,7 @@ class ChatViewModel(
     /** Run a slash command and apply its action (print, send, prefill, or alias; iOS `handleSlashResult`). */
     private fun runSlash(slash: SlashInvocation, words: String, reference: ComposerReplyReference? = null) {
         var target = currentSessionTarget() ?: return
+        val origin = Origin()
         val sent = submission(words, reference)
         _composer.value = ""
         if (reference != null) _replyReference.value = null
@@ -2507,10 +2554,14 @@ class ChatViewModel(
             var command = slash.cleaned
             for (depth in 0..MAX_SLASH_ALIAS_DEPTH) {
                 val result = try {
-                    toTheEnd { connection.slashExec(target, command).also { if (it !is SlashExecResult.Alias) accepted(sent) } }
-                } catch (t: CancellationException) {
-                    throw t
+                    origin.check()
+                    toTheEnd(sent) {
+                        // A command that becomes a message is accepted only with that message.
+                        connection.slashExec(target, command).also { if (it !is SlashExecResult.Alias && it !is SlashExecResult.Send) accepted(sent) }
+                    }
                 } catch (t: Throwable) {
+                    // A timeout is a CancellationException too, but the screen is still here to take the words.
+                    if (t is CancellationException && t !is TimeoutCancellationException) throw t
                     val msg = if (depth == 0) slashFailure(slash.name, t)
                     else trf("⚠️ Alias target failed: %s", dashboardErrorMessage(t))
                     returnSubmission(sent)
@@ -2523,7 +2574,9 @@ class ChatViewModel(
                 if (result !is SlashExecResult.Alias) {
                     result.printedText?.takeIf { it.isNotBlank() }?.let(::appendSlashNote)
                     when (result) {
-                        is SlashExecResult.Send -> if (result.message.isNotBlank()) sendSlashPrompt(result.message)
+                        is SlashExecResult.Send -> toTheEnd(sent) {
+                            if (result.message.isBlank() || sendSlashPrompt(result.message, origin = origin)) accepted(sent) else returnSubmission(sent)
+                        }
                         is SlashExecResult.Prefill -> if (!result.message.isNullOrBlank()) setComposer(result.message)
                         else -> Unit
                     }
@@ -2546,19 +2599,20 @@ class ChatViewModel(
         applyImmediate { ChatReducer.systemNote(it, text, "slash-" + UUID.randomUUID()).copy(error = null) }
 
     /** Submits a `slash.exec` prompt directly without re-parsing as slash or touching the composer. */
-    private suspend fun sendSlashPrompt(message: String, mode: HeldSendMode = HeldSendMode.Send) {
+    private suspend fun sendSlashPrompt(message: String, mode: HeldSendMode = HeldSendMode.Send, origin: Origin = Origin()): Boolean {
+        if (!origin.holds) return false
         val outbound = BotMentions.middlewareAnnotation(message, mentionRoster, cacheProfile) ?: message
         if (mustHold) {
-            hold(outbound, mode, clearComposer = false)
-            return
+            return hold(outbound, mode, clearComposer = false, origin = origin)
         }
-        val target = currentSessionTarget() ?: return
+        val target = currentSessionTarget() ?: return false
         val wasBusy = _source.value.busy
         applyImmediate { ChatReducer.userSent(it, outbound) }
         val localId = _source.value.messages.last().id
         val submissionId = UUID.randomUUID().toString()
-        try {
-            deliver(target, mode, outbound, submissionId = submissionId)
+        return try {
+            deliver(target, mode, outbound, submissionId = submissionId, origin = origin)
+            true
         } catch (t: RpcSocketClosedException) {
             hold(
                 outbound,
@@ -2567,12 +2621,14 @@ class ChatViewModel(
                 existingId = localId,
                 clearComposer = false,
                 submissionId = submissionId,
+                origin = origin,
             )
         } catch (t: Throwable) {
             if (t is CancellationException && t !is TimeoutCancellationException) throw t
             applyImmediate { s ->
                 s.copy(messages = s.messages.filterNot { it.id == localId }, error = failureMessage(mode, t), busy = wasBusy)
             }
+            false
         }
     }
 

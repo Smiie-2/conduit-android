@@ -26,9 +26,13 @@ data class ComposerDraft(
 
     fun sameAs(other: ComposerDraft): Boolean = copy(chatIds = emptySet()) == other.copy(chatIds = emptySet())
 
-    /** Both kept, this one first: iOS puts a failed send back above newer typing. */
-    fun above(older: ComposerDraft) = ComposerDraft(
-        text = if (text.startsWith(older.text)) text else listOf(text, older.text).filter { it.isNotBlank() }.joinToString("\n"),
+    /**
+     * Both kept, this one first: iOS puts a failed send back above newer typing. An [older] text
+     * that this one begins with is a copy of it, unless it was typed after this one was sent.
+     */
+    fun above(older: ComposerDraft, typedSince: Boolean = false) = ComposerDraft(
+        text = if (text == older.text || (!typedSince && text.startsWith(older.text))) text
+        else listOf(text, older.text).filter { it.isNotBlank() }.joinToString("\n"),
         quoteAuthor = if (quoteText != null) quoteAuthor else older.quoteAuthor,
         quoteText = quoteText ?: older.quoteText,
         files = (files + older.files).distinctBy { it.id },
@@ -148,7 +152,7 @@ class ComposerDrafts(
         /** The send didn't happen: its words go back into the draft, above what was typed since. */
         fun putBack(id: String): Unit = synchronized(this@ComposerDrafts) {
             val sent = state.sending.remove(id) ?: return
-            put(sent.key, sent.draft.above(entry(sent.key) ?: ComposerDraft()))
+            put(sent.key, sent.draft.above(entry(sent.key) ?: ComposerDraft(), typedSince = true))
             changed()
         }
     }

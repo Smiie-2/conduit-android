@@ -3,7 +3,13 @@ package app.conduit.android.ui
 import android.content.SharedPreferences
 import app.conduit.android.data.Attachment
 import app.conduit.android.data.AttachmentKind
+import app.conduit.android.data.BusyInputMode
 import app.conduit.android.data.ChatIds
+import app.conduit.android.data.ComposerSendChoice
+import app.conduit.android.data.Credentials
+import app.conduit.android.net.AuthMode
+import app.conduit.android.proto.RedirectOutcome
+import app.conduit.android.proto.SlashExecResult
 import app.conduit.android.data.ComposerDraft
 import app.conduit.android.data.ComposerDrafts
 import app.conduit.android.data.OutboxStatus
@@ -17,6 +23,8 @@ import java.io.File
 import java.lang.reflect.Proxy
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -408,6 +416,163 @@ class ComposerDraftsViewModelTest {
         store.forDashboard("dash-a").put("default|chat-2", ComposerDraft(text = "new"))
         store.flush()
         assertEquals("kept", restart().forDashboard("dash-a").get("default|chat-1")?.text)
+    }
+
+    // --- a send that outlives its screen stays where it started ---
+
+    private var activeDashboard = "dash-a"
+
+    private fun account(url: String = "https://a.example", profile: String = "default") =
+        Credentials(url, AuthMode.Token("secret"), profile)
+
+    /** A send from a signed-in chat that is left before Hermes answers. */
+    private fun TestScope.sendAndLeave(words: String): CompletableDeferred<Unit> {
+        conn.saved = account()
+        val gate = gatedSend()
+        val vm = ChatViewModel.forStored(conn, "chat-1", ioDispatcher = dispatcher, dashboardIdProvider = { activeDashboard }, drafts = drafts)
+        advanceUntilIdle()
+        send(vm, words)
+        leave(vm)
+        return gate
+    }
+
+    private fun TestScope.drop(gate: CompletableDeferred<Unit>) {
+        gate.completeExceptionally(RpcSocketClosedException("socket closed"))
+        advanceUntilIdle()
+    }
+
+    @Test fun `words sent before a sign-out go nowhere`() = runTest(dispatcher) {
+        val gate = sendAndLeave("signed out words")
+        drafts.forgetDashboard("dash-a")
+        conn.saved = null
+        drop(gate)
+        assertEquals(emptyList<HeldSends.Held>(), HeldSends.all("chat-1"))
+        conn.saved = account()
+        assertEquals("", chat().composer.value)
+        assertEquals("", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `a send failing after a dashboard switch returns to its own draft`() = runTest(dispatcher) {
+        val gate = sendAndLeave("for a")
+        activeDashboard = "dash-b"
+        conn.saved = account("https://b.example")
+        drop(gate)
+        assertEquals(emptyList<HeldSends.Held>(), HeldSends.all("chat-1"))
+        assertEquals("", chat(dashboard = "dash-b").composer.value)
+        conn.saved = account()
+        assertEquals("for a", chat().composer.value)
+    }
+
+    @Test fun `a send failing after a profile switch returns to its own draft`() = runTest(dispatcher) {
+        val gate = sendAndLeave("for default")
+        conn.saved = account(profile = "work")
+        drop(gate)
+        assertEquals(emptyList<HeldSends.Held>(), HeldSends.all("chat-1"))
+        assertEquals("", chat(profile = "work").composer.value)
+        assertEquals("for default", chat(profile = "default").composer.value)
+    }
+
+    @Test fun `a rejected steer is not submitted to a dashboard switched to meanwhile`() = runTest(dispatcher) {
+        conn.saved = account()
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : ConduitConnection by conn {
+            override suspend fun redirect(id: String, text: String): RedirectOutcome {
+                gate.await()
+                return RedirectOutcome.Rejected
+            }
+        }
+        val vm = ChatViewModel.forStored(slow, "chat-1", ioDispatcher = dispatcher, dashboardIdProvider = { activeDashboard }, drafts = drafts)
+        advanceUntilIdle()
+        type(vm, "steer a")
+        vm.steer("steer a")
+        advanceUntilIdle()
+        leave(vm)
+        activeDashboard = "dash-b"
+        conn.saved = account("https://b.example")
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(emptyList<Pair<String, String>>(), conn.sendCalls)
+        conn.saved = account()
+        assertEquals("steer a", chat().composer.value)
+    }
+
+    @Test fun `a steer whose socket drops is held once and not kept as a draft`() = runTest(dispatcher) {
+        conn.redirectError = RpcSocketClosedException("socket closed: EOF")
+        val vm = chat()
+        type(vm, "steer this")
+        vm.steer("steer this")
+        advanceUntilIdle()
+        assertEquals(listOf("steer this"), HeldSends.all("chat-1").map { it.text })
+        assertEquals("", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `a refused interrupt returns the words`() = runTest(dispatcher) {
+        conn.sendHandler = { _, _, _, _ -> throw IllegalStateException("refused") }
+        val vm = chat()
+        type(vm, "stop and do this")
+        vm.submitInMode("stop and do this", BusyInputMode.Interrupt)
+        advanceUntilIdle()
+        assertEquals("stop and do this", vm.composer.value)
+        assertEquals("stop and do this", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `a slash command that times out returns its words`() = runTest(dispatcher) {
+        val slow = object : ConduitConnection by conn {
+            override suspend fun slashExec(id: String, command: String): SlashExecResult = withTimeout(30_000) { awaitCancellation() }
+        }
+        val vm = chat(link = slow)
+        type(vm, "/x a long question")
+        vm.send("/x a long question")
+        advanceUntilIdle()
+        assertEquals("/x a long question", vm.composer.value)
+        assertEquals("/x a long question", chat().composer.value)
+    }
+
+    @Test fun `a side agent that times out returns its words`() = runTest(dispatcher) {
+        val slow = object : ConduitConnection by conn {
+            override suspend fun slashExec(id: String, command: String): SlashExecResult = withTimeout(30_000) { awaitCancellation() }
+        }
+        val vm = chat(link = slow)
+        type(vm, "look into this")
+        vm.submitChoice("look into this", ComposerSendChoice.Background)
+        advanceUntilIdle()
+        assertEquals("look into this", vm.composer.value)
+        assertEquals("look into this", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `a command whose message is refused returns the typed words`() = runTest(dispatcher) {
+        conn.slashExecResult = SlashExecResult.Send("the expanded skill")
+        conn.sendHandler = { _, _, _, _ -> throw IllegalStateException("refused") }
+        val vm = chat()
+        type(vm, "/skill do it")
+        vm.send("/skill do it")
+        advanceUntilIdle()
+        assertEquals("/skill do it", vm.composer.value)
+        assertEquals("/skill do it", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `a command's message is kept until Hermes accepts it`() = runTest(dispatcher) {
+        conn.slashExecResult = SlashExecResult.Send("the expanded skill")
+        val gate = gatedSend()
+        val vm = chat()
+        type(vm, "/skill do it")
+        vm.send("/skill do it")
+        advanceUntilIdle()
+        assertEquals("/skill do it", chat(store = restart()).composer.value)
+        leave(vm)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("", chat(store = restart()).composer.value)
+    }
+
+    @Test fun `words begun during a send that fails are kept though the sent words start with them`() = runTest(dispatcher) {
+        val gate = gatedSend()
+        val vm = chat()
+        send(vm, "no, stop")
+        type(vm, "no")
+        gate.completeExceptionally(IllegalStateException("refused"))
+        advanceUntilIdle()
+        assertEquals("no, stop\nno", vm.composer.value)
     }
 
     private fun row(id: String, root: String) =
