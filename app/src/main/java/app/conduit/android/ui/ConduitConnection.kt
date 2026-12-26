@@ -5,6 +5,7 @@ import app.conduit.android.data.BusyInputMode
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.Connection
 import app.conduit.android.data.ConnectionStatus
+import app.conduit.android.data.HostMaintenance
 import app.conduit.android.data.CredentialVault
 import app.conduit.android.data.Credentials
 import app.conduit.android.data.HermesInboxListResponse
@@ -99,7 +100,7 @@ interface ConduitConnection {
     fun savedCredentials(): Credentials?
 
     /** Settings > Connection's Restart Gateway and Update Hermes; null offers neither. */
-    val hostMaintenance: app.conduit.android.data.HostMaintenance? get() = null
+    val hostMaintenance: HostMaintenance? get() = null
 
     /** Settings > Connection > Cloudflare Access: saves the token without reconnecting (blank id clears it). */
     fun updateCloudflareAccess(clientId: String, clientSecret: String) {}

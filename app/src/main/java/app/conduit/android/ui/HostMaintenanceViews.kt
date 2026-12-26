@@ -1,7 +1,5 @@
 package app.conduit.android.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,10 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -137,22 +135,7 @@ internal fun HermesUpdateCard(maintenance: HostMaintenance, server: String) {
     val state by maintenance.update.collectAsState()
     val restart by maintenance.restart.collectAsState()
     var confirming by remember(server) { mutableStateOf(false) }
-    // The last check's answer, so the version stays shown while an update runs.
-    var lastCheck by remember(server) { mutableStateOf<HermesUpdateCheck?>(null) }
-    LaunchedEffect(server, state) {
-        when (val now = state) {
-            is HermesUpdateState.Checked -> lastCheck = now.check
-            is HermesUpdateState.Updated -> lastCheck = now.version?.let { lastCheck?.copy(currentVersion = it) }
-            else -> {}
-        }
-    }
-    // Hermes answers from its cache, so opening the page is cheap; an update's outcome stays.
-    LaunchedEffect(server) {
-        when (maintenance.update.value) {
-            HermesUpdateState.Idle, is HermesUpdateState.Checked, is HermesUpdateState.CheckFailed -> maintenance.checkUpdate(force = false)
-            else -> {}
-        }
-    }
+    val lastCheck by maintenance.lastCheck.collectAsState()
     val free = !state.inProgress && !restart.inProgress
     val check = (state as? HermesUpdateState.Checked)?.check
     val elsewhere = (check ?: lastCheck.takeIf { state is HermesUpdateState.Checking })?.updatedElsewhere != null
@@ -231,6 +214,7 @@ private fun HermesUpdateRow(state: HermesUpdateState) {
         )
         is HermesUpdateState.Updated -> StatusRow(
             state.version?.let { trf("Hermes updated to %s", it) } ?: tr("Hermes updated"),
+            state.detail,
             icon = Icons.Rounded.CheckCircle, tint = ConduitColors.Success,
         )
         is HermesUpdateState.Failed ->
@@ -294,7 +278,7 @@ private fun StatusRow(
     copyable: Boolean = false,
     onDismiss: (() -> Unit)? = null,
 ) {
-    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
         if (icon == null) {
             CircularProgressIndicator(Modifier.padding(top = 2.dp).size(16.dp), strokeWidth = 2.dp)
@@ -325,10 +309,7 @@ private fun StatusRow(
                     Text(command, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = ConduitColors.TextPrimary)
                 }
                 if (copyable) {
-                    TextButton(onClick = {
-                        context.getSystemService(ClipboardManager::class.java)
-                            ?.setPrimaryClip(ClipData.newPlainText("command", command))
-                    }) { Text(tr("Copy")) }
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(command)) }) { Text(tr("Copy")) }
                 }
             }
         }

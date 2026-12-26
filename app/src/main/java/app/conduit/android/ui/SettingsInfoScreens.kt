@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.conduit.android.computer.DesktopOffer
 import app.conduit.android.data.CombinedGroup
+import app.conduit.android.data.HostMaintenance
 import app.conduit.android.data.KeptStatus
 import app.conduit.android.data.SavedDashboardEntry
 import app.conduit.android.data.tr
@@ -389,7 +391,7 @@ fun ConnectionSettingsScreen(
     onClearCloudflareAccess: () -> Unit = {},
     onPairComputer: () -> Unit = {},
     /** Restart Gateway and the Hermes section; null hides both. */
-    maintenance: app.conduit.android.data.HostMaintenance? = null,
+    maintenance: HostMaintenance? = null,
 ) {
     val (statusText, statusColor) = statusOf(socketState)
     var cfId by remember(cfClientId) { mutableStateOf(cfClientId) }
@@ -401,6 +403,8 @@ fun ConnectionSettingsScreen(
         return
     }
     BackHandler(onBack = onBack)
+    // Out here, not in the Hermes card: scrolling it back into view isn't opening the page.
+    LaunchedEffect(maintenance, server) { if (server.isNotBlank()) maintenance?.checkOnOpen() }
     SettingsSubpageScaffold(
         title = tr("Connection"),
         subtitle = server.ifBlank { null },

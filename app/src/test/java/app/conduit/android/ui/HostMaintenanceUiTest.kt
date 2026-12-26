@@ -1,6 +1,9 @@
 package app.conduit.android.ui
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -35,12 +38,15 @@ class HostMaintenanceUiTest {
 
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val posted = mutableListOf<String>()
+    private var checks = 0
+    private var open by mutableStateOf(true)
 
     @After fun tearDown() = scope.cancel()
 
     private fun show(check: String = """{"current_version":"1.0","behind":0,"update_available":false,"can_apply":true}""") {
         val request = HostRequest { method, path, _, _ ->
             if (method == "POST") posted += path
+            if (path.endsWith("/check")) checks++
             Json.parseToJsonElement(
                 when {
                     path.endsWith("/check") -> check
@@ -52,10 +58,12 @@ class HostMaintenanceUiTest {
         val maintenance = HostMaintenance(scope, { request })
         compose.setContent {
             ConduitTheme {
-                ConnectionSettingsScreen(
-                    "https://hermes.example", SocketState.Open, onReconnect = {}, onSignOut = {}, onBack = {},
-                    maintenance = maintenance,
-                )
+                if (open) {
+                    ConnectionSettingsScreen(
+                        "https://hermes.example", SocketState.Open, onReconnect = {}, onSignOut = {}, onBack = {},
+                        maintenance = maintenance,
+                    )
+                }
             }
         }
     }
@@ -101,6 +109,30 @@ class HostMaintenanceUiTest {
         tapInDialog("Update Hermes")
         assertEquals(listOf("/api/hermes/update"), posted)
         scrollTo("Updating Hermes…")
+    }
+
+    @Test
+    fun `the version is still shown when the page is reopened during an update`() {
+        show("""{"current_version":"1.0","behind":1,"update_available":true,"can_apply":true}""")
+        tap("Update Hermes")
+        tapInDialog("Update Hermes")
+
+        open = false
+        compose.waitForIdle()
+        open = true
+
+        scrollTo("Version")
+        compose.onNodeWithText("1.0").assertExists()
+    }
+
+    @Test
+    fun `scrolling the Hermes card away and back doesn't check again`() {
+        show()
+        scrollTo("Hermes is up to date")
+        scrollTo("Extra headers")
+        scrollTo("Restart Gateway")
+        scrollTo("Hermes is up to date")
+        assertEquals(1, checks)
     }
 
     @Test
