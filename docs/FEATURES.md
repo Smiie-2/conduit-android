@@ -890,6 +890,19 @@ chat or, with `scope: "account"`, from every chat. Notices are kept on the
 device per dashboard and profile (Hermes never stores them), so they survive
 chat reloads and offline restores.
 
+### Composer: drafts
+
+Unsent words, attached files and a quoted reply stay with the chat they were
+typed in until they are sent: after going back, opening another chat or
+dashboard, or closing the app. A draft belongs to one dashboard, profile and
+chat, and follows a chat whose id changes when Hermes compacts it; all New
+Chats of a profile share one. Sending or emptying the field clears it, and a
+refused send keeps it. A group room keeps its words, not its files. Each
+dashboard keeps its 12 latest drafts, encrypted on the phone. **Sign Out**,
+**Remove Dashboard** and signing in to another account delete them. A staged
+file Android has since cleared from the cache is left out. Drafts are not
+synced between devices.
+
 ### Composer: attachment size
 
 **Settings > Chat > Attachments** sets the largest file the composer takes: 8,

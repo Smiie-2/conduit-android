@@ -6,6 +6,7 @@ This revision updates the 2026-12-09 audit (master `466893f`); it does not super
 
 | Area | What shipped | Evidence in code |
 |---|---|---|
+| Composer drafts | Unsent words, files and quoted reply are kept per dashboard, profile and chat, encrypted on the phone (iOS `ComposerDraftStore`; iOS keeps a plain file under Data Protection). Room composers keep their words. Gaps listed under Chat composer. | `data/ComposerDrafts.kt`; `syncDraft` in `ui/ChatViewModel.kt`; `ui/GroupChatsScreen.kt` |
 | Message menu: Branch, Retry, Pin reply | Wired to real handlers at the `ChatScreen` call site. The `comingSoon()` defaults in `MessageActions.kt` are fallbacks only. | `ui/ChatScreen.kt:1411-1415` (`viewModel::branch`, `viewModel::retry`, Pin reply toggles `PinnedReplies`); fallbacks at `ui/MessageActions.kt:252-257` |
 | Calls: Telecom `ConnectionService` | Self-managed `ConnectionService`, not just a notification, for **incoming** calls. Manifest declares `android.telecom.ConnectionService`. Outgoing Telecom calls are not placed: `onCreateOutgoingConnection` returns `null`, so the service is incoming-only. | `calls/ConduitConnectionService.kt:30` (incoming) and `:50-53` (`onCreateOutgoingConnection` returns `null`); `AndroidManifest.xml:249-253` |
 | Voice: Local Live | `VoiceMode.LocalLive` is ported (Hermes-turns mode). Caveat: Local Live agent mode (Live > Local) is still not ported. | `voice/VoiceMode.kt:23` and `:7-9`; `voice/live/LocalLive*.kt` |
@@ -61,6 +62,8 @@ This revision updates the 2026-12-09 audit (master `466893f`); it does not super
 
 **Chat composer**
 
+- **Draft sync between devices.** iOS syncs draft words and quotes through `conduit_push` `chats/sync` (capability `chat-sync`, plugin 0.311.0 or newer), behind Settings > Sync across devices > Sync with this Hermes, off by default. Android has no `chats/sync` client and no switch; drafts stay on the phone. Stars on the same route are not ported either.
+- **Draft extras.** Group rooms don't keep staged files. iOS also moves drafts for a reused runtime id, a replaced empty chat and Bot Chat or workstream hand-offs. The default-assistant overlay's chats keep no draft. A chat compacted while closed finds its draft once its list row has been read, so not while offline.
 - **Pasting a link to a picture.** iOS downloads a copied picture link and attaches the picture. Android attaches copied pictures (`ui/ImagePasteField.kt`, after v0.3.0), but a link goes into the field as text.
 - **Attachments over 100 MB.** iOS offers up to 256 MB, sent as base64 in one socket message. OkHttp allows 16 MB per message, so Android uploads larger files to `/api/files/upload-stream`, which takes 100 MB (`Connection.uploadFile`).
 

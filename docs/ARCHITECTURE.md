@@ -153,6 +153,12 @@ build and tooling, and [`relay/README.md`](../relay/README.md) for the push rela
   computer's inbox; Sign In from Your Computer makes an inbox of its own, signs each request to it (Ed25519), long-polls for the answer
   and deletes it. `ComputerLinkBus` carries a code from `MainActivity` or a scanner to its screen; the received dashboards sign in on the
   `signin` route, each with a `SignInViewModel` of its own.
+- **Composer drafts (`data/ComposerDrafts.kt`)**: unsent words, quote and staged files per dashboard, profile and chat
+  (`SharingStorage("conduit_composer_drafts")`, 12 per dashboard). `ChatViewModel` collects its composer flows and saves
+  every change, never on `onCleared`; a screen that finds a draft another screen wrote takes it, or puts its own words
+  above it. Each draft also records the ids its chat has gone by, so a compacted chat finds it again. A
+  `ComposerDrafts.Dashboard` handle stops writing once that dashboard is signed out or removed, and the launch sweep of
+  staged files spares the drafted ones.
 - **`location/`**. Phone-to-Hermes location sharing: `LocationController`/`LocationSyncEngine` own settings and sync,
   `LocationFixProvider` reads fixes, `GeofenceSpotMonitor` watches saved spots (`PulseSpotWatcher` drives Pulse "Walking past"), and
   `LocationCrypto` (`SealingScheme`: X25519 + HKDF-SHA256 + ChaCha20-Poly1305) with `SealedHostClient` seals every batch to the bound
